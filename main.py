@@ -151,7 +151,7 @@ def save_results(folder, source, result, overlay, binary):
     result["source"] = str(source)
     (folder / f"{stem}_result.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-    Image.fromarray(cv2.cvtColor(overlay, cv2.COLOR_BGR2RGB)).save(folder / f"{stem}_boxes.png")
+    Image.fromarray(cv2.cvtColor(src=overlay, code=cv2.COLOR_BGR2RGB)).save(folder / f"{stem}_boxes.png")
     Image.fromarray(binary).save(folder / f"{stem}_binary.png")
 
 
