@@ -1,3 +1,28 @@
+# 1. A feladat specifikációja
+**A projekt célja egy olyan Python-alapú szoftveres alkalmazás fejlesztése és tesztelése, amely képes nyomtatott szövegről készült képeken a sorok és a karakterjelöltek (vagy karaktercsoportok) pontos detektálására, lokalizálására, valamint opcionális OCR (Optical Character Recognition) alapú felismerésére.**
+
+## A rendszerrel szemben támasztott főbb követelmények:
+
+- **Környezet:** Python 3.10+ (ajánlott 3.12), PyCharm virtuális környezet, grafikus felhasználói felület (GUI) Tkinter / Tcl támogatással.
+- **Bemenet:** Helyben olvasható PNG/JPG/TIFF képek (pl. egyszerű, szintetikusan generált vagy valós tesztképek).
+- **Feldolgozási lépések és kimenet:** Az alkalmazás grafikus felületén keresztül a paraméterek (pl. minimális terület, sorközáthidalás) interaktívan állíthatók. A mentés gomb három fájlt generál:
+    - *_result.json: paraméterek, sorok, karakterjelöltek és opcionális OCR-adatok.
+    - *_boxes.png: az eredeti kép a sorokat jelző zöld és a karaktereket jelző piros téglalapokkal.
+    - *_binary.png: a tisztított bináris maszk.
+
+2. Megvalósítási terv (Algoritmus)
+A feladat megoldására a projekt keretében az alábbi lépésekből álló algoritmikus pipeline épül fel:
+
+Előfeldolgozás: EXIF-orientáció és átlátszó háttér kezelése, szürkeárnyalatos konverzió, valamint opcionális 3x3-as mediánszűrő alkalmazása a zaj csökkentésére.
+Binarizálás: Otsu-módszer vagy adaptív küszöbölés (alapértelmezésben sötét szöveg világos háttéren).
+Zajszűrés: Összefüggő komponensek elemzése és minimális terület szerinti szűrés.
+Sorjelöltek képzése: Vízszintes vetület és a rövid függőleges hézagok morfológiai zárása.
+Karakterjelöltek képzése: Soronként az x-irányban átfedő komponensek (pl. betűtest és a fölötte lévő pont vagy ékezet) egyesítése. A dobozok [x, y, szélesség, magasság] formátumban kerülnek meghatározásra.
+Opcionális OCR: pytesseract alapú, soronkénti --psm 7 paraméteres szövegfelismerés integrálása (ha a Tesseract motor telepítve van).
+
+
+
+
 # Nyomtatott szöveg: sorok és karakterjelöltek
 
 Python 3.10 vagy újabb (ajánlott: 3.12). A program egyetlen main.py fájlban van,
