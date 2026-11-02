@@ -23,11 +23,11 @@ A feladat megoldására a projekt keretében az alábbi lépésekből álló alg
 
 
 
-3. # Nyomtatott szöveg: sorok és karakterjelöltek
+# 3. Nyomtatott szöveg: sorok és karakterjelöltek
 
 Python 3.10 vagy újabb (ajánlott: 3.12). A program egyetlen main.py fájlban van,
 hogy könnyen bemásolható és elindítható legyen. Windows alatt a python.org Python
-telepítésben a Tcl/Tk támogatás legyen bekapcsolva (alapértelmezésben az).
+telepítésben a Tcl/Tk támogatás legyen bekapcsolva (alapértelmezésben be van).
 
 ## PyCharm, Windows
 
