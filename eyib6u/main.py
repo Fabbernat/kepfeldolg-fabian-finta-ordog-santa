@@ -20,7 +20,7 @@ def appendName(path: str, toAppend: str):
 
     return path[:dot] + toAppend + path[dot:]
 
-fileDir = "../sample-images"
+fileDir = "sample-images"
 otsuThreshDir = "otsuThresh"
 adaptiveThreshDir = "adaptiveThresh"
 clearDir = "clearDir"
@@ -66,4 +66,3 @@ for a in os.listdir(fileDir):
         shutil.copyfile(f"{fileDir}/{a}", f"{clearDir}/{a}")
         cv.imwrite(f"{clearDir}/{appendName(a, ".otsu")}", res)
         cv.imwrite(f"{clearDir}/{appendName(a, ".adaptive")}", adapt)
-
