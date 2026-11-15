@@ -1,10 +1,11 @@
-
 import cv2
 
 meret = 1.2
 
 # 1. Kép beolvasása
-kep = cv2.imread(r"sample-images\0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg")
+
+file_name = "0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg"
+kep = cv2.imread(fr"sample-images\{file_name}")
 
 if kep is None:
     raise FileNotFoundError("Nem sikerült beolvasni a képet!")
