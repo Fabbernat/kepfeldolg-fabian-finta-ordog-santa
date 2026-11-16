@@ -1,5 +1,5 @@
 """Eredeti és detektált képek lapozható összehasonlítása.
-Futtatás: python szovegdetektalas_kepnezegeto.py
+Futtatás: python nt_szovegdetektalas_kepnezegeto.py
 Függőségek: python -m pip install opencv-python numpy
 """
 from pathlib import Path
