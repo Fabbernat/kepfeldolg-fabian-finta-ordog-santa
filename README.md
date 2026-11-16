@@ -1,4 +1,4 @@
-(https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt)[https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt](https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt)
+[https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt](https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt)
 # Karakterek, szöveg detektálása képen
 
 ## Választott projekttéma:
