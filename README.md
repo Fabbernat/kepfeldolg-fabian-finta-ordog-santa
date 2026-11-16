@@ -1,151 +1,56 @@
-# 1. A feladat specifikációja
-**A projekt célja egy olyan Python-alapú szoftveres alkalmazás fejlesztése és tesztelése, amely képes nyomtatott szövegről készült képeken a sorok és a karakterjelöltek (vagy karaktercsoportok) pontos detektálására, lokalizálására, valamint opcionális OCR (Optical Character Recognition) alapú felismerésére.**
+[https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt](https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt)
+# Karakterek, szöveg detektálása képen
 
-## A rendszerrel szemben támasztott főbb követelmények:
-
-- **Környezet:** Python 3.10+ (ajánlott 3.12), PyCharm virtuális környezet, grafikus felhasználói felület (GUI) Tkinter / Tcl támogatással.
-- **Bemenet:** Helyben olvasható PNG/JPG/TIFF képek (pl. egyszerű, szintetikusan generált vagy valós tesztképek).
-- **Feldolgozási lépések és kimenet:** Az alkalmazás grafikus felületén keresztül a paraméterek (pl. minimális terület, sorközáthidalás) interaktívan állíthatók. A mentés gomb három fájlt generál:
-    - *_result.json: paraméterek, sorok, karakterjelöltek és opcionális OCR-adatok.
-    - *_boxes.png: az eredeti kép a sorokat jelző zöld és a karaktereket jelző piros téglalapokkal.
-    - *_binary.png: a tisztított bináris maszk.
-
-# 2. Megvalósítási terv (Algoritmus)
-A feladat megoldására a projekt keretében az alábbi lépésekből álló algoritmikus pipeline épül fel:
-
-1. Előfeldolgozás: EXIF-orientáció és átlátszó háttér kezelése, szürkeárnyalatos konverzió, valamint opcionális 3x3-as mediánszűrő alkalmazása a zaj csökkentésére.
-2. Binarizálás: Otsu-módszer vagy adaptív küszöbölés (alapértelmezésben sötét szöveg világos háttéren).
-3. Zajszűrés: Összefüggő komponensek elemzése és minimális terület szerinti szűrés.
-4. Sorjelöltek képzése: Vízszintes vetület és a rövid függőleges hézagok morfológiai zárása.
-5. Karakterjelöltek képzése: Soronként az x-irányban átfedő komponensek (pl. betűtest és a fölötte lévő pont vagy ékezet) egyesítése. A dobozok [x, y, szélesség, magasság] formátumban kerülnek meghatározásra.
-6. Opcionális OCR: pytesseract alapú, soronkénti --psm 7 paraméteres szövegfelismerés integrálása (ha a Tesseract motor telepítve van).
+## Példák
+<img width="1152" height="795" alt="{45554CBF-3E27-4A70-AFE7-40C7A430DB2E}" src="https://github.com/user-attachments/assets/14eeee81-d277-43d8-8028-7761b359ceff" />
+<img width="1151" height="799" alt="{ABF2B79D-84CF-4463-A639-25F2F1CB4C19}" src="https://github.com/user-attachments/assets/14f7aa8d-ecf1-461c-bab2-50ae9a3761ee" />
+<img width="1161" height="802" alt="{3E6C0326-FA87-4032-BB4B-18C8BB124686}" src="https://github.com/user-attachments/assets/15451c61-cde7-4752-a02b-1b5211bf4371" />
+<img width="1227" height="796" alt="{78B98808-08C3-4A65-A052-AD78F3B04F8A}" src="https://github.com/user-attachments/assets/8e065eb0-7899-4aac-ae4d-0e7e9903d7d5" />
+<img width="1231" height="793" alt="{99307F42-EC8B-4E91-A5FB-D61065E066BB}" src="https://github.com/user-attachments/assets/9478580e-db80-44b5-91da-02bd4bd1aff7" />
 
 
+## Választott projekttéma:
 
+1. Karakterek, szöveg detektálása képen
+	Nyomtatott szövegről készült képeken sorokra bontás és a karakterek befoglaló téglalapjainak megadása
 
-# 3. Nyomtatott szöveg: sorok és karakterjelöltek
+# Szövegdetektálás képeken
 
-Python 3.10 vagy újabb (ajánlott: 3.12). A program egyetlen main.py fájlban van,
-hogy könnyen bemásolható és elindítható legyen. Windows alatt a python.org Python
-telepítésben a Tcl/Tk támogatás legyen bekapcsolva (alapértelmezésben be van).
+A program nyomtatott szöveget tartalmazó képeken keres karakter- és sorjelölteket. A karaktereket zöld, a sorokat narancssárga kerettel jelöli. OpenCV-alapú képfeldolgozást használ, Tesseract nélkül. A szöveg tartalmát nem olvassa ki.
 
-## PyCharm, Windows
+## Fájlok
 
-1. Hozz létre egy projektet saját virtuális környezettel.
-2. Másold bele a csomag fájljait.
-3. A PyCharm Terminal ablakában:
+- **`text_det_gui.py`** – Tkinter-alapú grafikus felület. Egyedi képek és mappák megnyitását, ábécésorrendű lapozást, 90°-os forgatást és az aktuális eredmény mentését biztosítja. Egymás mellett mutatja az eredeti és a feldolgozott képet. Kezeli az EXIF szerinti tájolást és az átlátszó hátteret.
+- **`morfologiai_szovegdetektalas.py`** – A detektálási algoritmust tartalmazza. Adaptív küszöböléssel és összefüggőkomponens-kereséssel karakterjelölteket képez, majd morfológiai tágítással sorjelöltekbe csoportosítja őket. Sikertelen első keresés esetén másik kontrasztirányt és 90°-os elforgatást is kipróbál. Önállóan indítva a `sample-images` mappából dolgozik, legfeljebb 20 kiválasztott eredményt automatikusan elment, majd OpenCV-ablakban megjeleníti a képeket.
 
-```powershell
-python -m pip install -r requirements.txt
-python main.py
+## Telepítés és indítás
+
+A két Python-fájl legyen ugyanabban a mappában. A grafikus felülethez Tkinter is szükséges.
+
+```bash
+python -m pip install opencv-python numpy pillow
+python text_det_gui.py
 ```
 
-A main.py jobb gomb → Run menüponttal is indul. Ha a csomagok nem találhatók,
-ellenőrizd, hogy a terminál és a Run ugyanazt a projektinterpretert használja.
-Linux alatt a Tkinterhez szükség lehet az operációs rendszer python3-tk csomagjára.
+Az OpenCV-s nézegető külön is indítható:
 
-## Gyors bemutató
-
-Nyisd meg a sample_printed.png fájlt, majd Feldolgozás. Zöld téglalap: sor,
-piros téglalap: karakterjelölt. Válts Eredeti/Bináris/Dobozok nézet között.
-A Mentés gomb egy kiválasztott mappába három fájlt ment:
-
-- *_result.json: paraméterek, sorok, karakterjelöltek, opcionális OCR-adatok;
-- *_boxes.png: eredeti kép a téglalapokkal, eredeti felbontásban;
-- *_binary.png: tisztított bináris maszk, fehér előtérrel.
-
-A sample_printed.png szándékosan egyszerű, szintetikusan generált demonstráció.
-A tesztképekhez tartozó ellenőrzések nem helyettesítik a valós adatokon végzett
-kiértékelést. A demo_smoke_test.py szintetikus ellenőrzése futtatható:
-
-```powershell
-python demo_smoke_test.py
+```bash
+python morfologiai_szovegdetektalas.py
 ```
 
-Parancssorból, ablak nélkül:
+## Használat
 
-```powershell
-python main.py sample_printed.png --output results
-python main.py sample_printed.png --output results_adaptive --method adaptive
-```
+Támogatott formátumok: PNG, JPG, JPEG, BMP, TIFF és WebP.
 
-## Algoritmus
+| Művelet | Grafikus felület | OpenCV-s nézegető |
+|---|---|---|
+| Előző / következő kép | Bal / jobb nyíl vagy gombok | Bal / jobb nyíl, P / N; szóköz: következő |
+| Forgatás | R vagy Forgatás gomb | R |
+| Eredmény mentése | Ctrl+S vagy Mentés gomb | Indításkor automatikus kötegelt mentés |
+| Kilépés | Esc vagy ablakbezárás | Q / Esc vagy ablakbezárás |
 
-1. EXIF-orientáció és átlátszó háttér kezelése, szürkeárnyalatos kép.
-2. Opcionális 3×3 mediánszűrő. Ez vékony vonalakat is eltüntethet, ezért alapból ki van kapcsolva.
-3. Otsu vagy adaptív küszöbölés; alapértelmezés: sötét szöveg világos háttéren.
-4. Összefüggő komponensek, minimális terület szerinti zajszűrés.
-5. Vízszintes vetület és a rövid függőleges hézagok morfológiai zárása → sorjelöltek.
-6. Soronként az x irányban átfedő komponensek egyesítése → karakterjelöltek.
-   Ez például a betűtestet és a fölötte lévő pontot/ékezetet egyesítheti.
+Az eredmények a program mellett létrehozott **`results`** mappába kerülnek PNG-formátumban, eredeti felbontásban. A már létező eredményfájlokat a program nem írja felül.
 
-Minden bbox [x, y, szélesség, magasság], az eredeti kép pixelkoordinátáiban.
-A bal felső sarok (0,0), x jobbra, y lefelé nő. A GUI az előnézetet kicsinyíti,
-a JSON koordinátáit nem. A sorok fentről lefelé, a karakterjelöltek balról jobbra rendezettek.
+## Korlátok
 
-A min. terület pixelben mért komponensméret; túl nagy érték ékezeteket és
-írásjeleket törölhet. A sorközáthidalás az ékezet és betűtest közötti hézag
-összekötését segíti; túl nagy érték két szomszédos szövegsort is összeolvaszthat.
-Az értékeket a kép felbontásához kell igazítani. Paramétermódosítás után újra
-kattints a Feldolgozás gombra; az export az utolsó lefutott eredményt menti.
-
-## Opcionális szövegfelismerés
-
-A feladatban a sorokra bontás és a karakterdobozok kötelezők; a betűk tényleges
-felismerése külön funkció. Az alapváltozat Tesseract nélkül működik.
-
-```powershell
-python -m pip install -r requirements-ocr.txt
-```
-
-Ezen felül külön telepíteni kell a Tesseract OCR programot és a kívánt nyelvi
-adatokat. A pytesseract önmagában csak Python-interfész, nem tartalmazza a motort.
-Hivatalos telepítési tájékoztató:
-https://tesseract-ocr.github.io/tessdoc/Installation.html
-
-A GUI-ban kapcsold be az OCR-t. Ha szükséges, add meg a helyi tesseract.exe teljes
-útvonalát. A nyelv alapból eng; magyarhoz hun, vegyeshez hun+eng használható,
-ha ezek a nyelvi csomagok telepítve vannak. A felismerés soronként, --psm 7-tel fut.
-Az OCR hibája nem törli a geometriai eredményt; a figyelmeztetés a JSON-ba is bekerül.
-
-Az OCR szövege a lines[].text, a szavak téglalapjai és confidence értékei a
-lines[].ocr_words mezőben jelennek meg. A saját karakterjelöltek text értéke null:
-nem illesztünk automatikusan OCR-betűket a geometriai dobozokra. A confidence
-Tesseract-pontszám, nem kalibrált valószínűség, és nem helyettesíti a valódi mérőszámokat.
-
-## Korlátok és javasolt következő lépések
-
-Ez demonstrálható programkezdemény, elsősorban vízszintes, egyhasábos,
-világos hátterű, nyomtatott szövegre. Nem végez perspektíva- vagy görbületkorrekciót,
-asztal-/képszegmentálást vagy automatikus hasábfelismerést. Az összetapadt betűket
-nem választja szét; ligatúrák, egymásra vetülő karakterek közös dobozt kaphatnak.
-Ábrák és keretek szövegként jelenhetnek meg. A sorok teljes képszélességű vetületből
-származnak, így az azonos magasságban lévő hasábok összekeveredhetnek.
-Kézírásra nincs optimalizálva. Nagy képek és sok OCR-sor feldolgozása lassú lehet.
-
-A megadott datasetoldalak képeit ez a csomag nem tölti le automatikusan;
-válassz és tölts le helyben olvasható PNG/JPG/TIFF képeket. Elsőként egyenes
-oldalakkal próbáld, utána jöhetnek a nehezebb felvételek.
-
-A végső értékeléshez kézzel annotált sor- és karakterdobozokat használjatok:
-
-- Sorok detektálási precision/recall/F1, egy-egy párosítással és például IoU ≥ 0,5 küszöbbel.
-- Karakterdobozok precision/recall/F1 ugyanezen elv alapján.
-- Feldolgozási idő képenként, megadott gépen és képfelbontások mellett.
-
-A dobozszám önmagában nem pontossági mérőszám. OCR esetén külön CER/WER is
-mérhető referenciaátirattal. A jelenlegi változat ezeket a referenciaalapú
-mérőszámokat még nem számítja ki. A végső beadáshoz dokumentálni kell a saját
-hozzájárulásokat, tesztelési körülményeket, sikereket, hibákat és a forrásokat.
-
-## Források
-
-- A felhasználó által megadott projektkiírás: „Nyomtatott szövegről készült képeken
-  sorokra bontás és a karakterek befoglaló téglalapjainak megadása”.
-- OpenCV morfológia: https://docs.opencv.org/4.x/d9/d61/tutorial_py_morphological_ops.html
-- OpenCV küszöbölés: https://docs.opencv.org/4.x/d7/d4d/tutorial_py_thresholding.html
-- OpenCV komponensek: https://docs.opencv.org/4.x/d3/dc0/group__imgproc__shape.html
-- pytesseract: https://github.com/madmaze/pytesseract
-
-A program AI segítségével készült kiindulási implementáció; a csapatnak meg kell
-értenie és a saját tesztjeivel ellenőriznie kell a működését.
+A módszer geometriai szabályok alapján keres szövegjelölteket. Ferde sorok, összeérő karakterek, rövid feliratok és összetett hátterek esetén kihagyások vagy téves találatok előfordulhatnak. A kijelzett darabszámok a detektált jelöltek számát mutatják.
