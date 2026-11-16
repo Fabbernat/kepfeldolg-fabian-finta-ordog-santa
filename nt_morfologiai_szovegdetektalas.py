@@ -158,6 +158,36 @@ def build_preview(image, result, index, total, components, lines, window_size):
     return canvas
 
 
+def save_results(files):
+    folder = Path(__file__).resolve().parent / "results"
+    folder.mkdir(exist_ok=True)
+
+    for index, path in enumerate(files[:20], start=1):
+        output = folder / f"{index:02d}_{path.stem}_detektalt.png"
+        if output.exists():
+            continue
+
+        try:
+            image = cv2.imdecode(
+                np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR
+            )
+            if image is None:
+                raise ValueError("A bemeneti kép nem olvasható.")
+
+            result, _, _ = detect_text(image)
+            ok, png = cv2.imencode(".png", result)
+            if not ok:
+                raise ValueError("A PNG-kódolás sikertelen.")
+
+            with output.open("xb") as file:
+                file.write(png.tobytes())
+
+            print(f"Mentve: {output.name}")
+        except FileExistsError:
+            continue
+        except (OSError, ValueError, cv2.error) as error:
+            print(f"Nem sikerült menteni ({path.name}): {error}")
+
 
 def main():
     if DISPLAY_SCALE <= 0:
@@ -166,9 +196,14 @@ def main():
     if not files:
         print("Nincs kep a kivalasztott tartomanyban.")
         return
+
+    save_results(files)
+
     print(f"Kivalasztott kepek ({len(files)}):")
     for i, path in enumerate(files, 1):
         print(f"  {i}. {path.name}")
+
+
     print("Kattints a kepablakra! Jobbra nyil / N / szokoz: kovetkezo; balra nyil / P: elozo; R: forgatas; Q / Esc: kilepes.")
     window = "Szovegdetektalas - kepnezegeto"
     window_size = get_display_size()
