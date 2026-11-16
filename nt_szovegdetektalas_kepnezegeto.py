@@ -1,6 +1,6 @@
-"""Eredeti és detektált képek lapozható összehasonlítása.
-Futtatás: python nt_szovegdetektalas_kepnezegeto.py
-Függőségek: python -m pip install opencv-python numpy
+"""Eredeti es detektalt kepek lapozhato osszehasonlitasa.
+Futtatas: python nt_szovegdetektalas_kepnezegeto.py
+Fuggosegek: python -m pip install opencv-python numpy
 """
 from pathlib import Path
 import cv2
@@ -10,7 +10,7 @@ import numpy as np
 SELECTION_MODE = "range"       # "range", "last", "recent"
 START_INDEX = 1       # 1-től számozva; 11 esetén a 11. képtől indul
 IMAGE_COUNT = 20
-DISPLAY_SCALE = 1.2             # Megjelenítési nagyítás; a feldolgozást nem érinti
+DISPLAY_SCALE = 1.2             # Megjelenítési nagyítás
 MAX_WINDOW_WIDTH = 1500
 MAX_WINDOW_HEIGHT = 850
 IMAGE_FOLDER = Path(__file__).resolve().parent / "sample-images"
@@ -24,9 +24,9 @@ IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".tif", ".tiff", ".webp"}
 
 def select_images(folder, mode, start, count):
     if not folder.is_dir():
-        raise FileNotFoundError(f"Nem található a képmappa: {folder}")
+        raise FileNotFoundError(f"Nem talalhato a kepmappa: {folder}")
     if count < 1 or start < 1:
-        raise ValueError("A DARAB és a KEZDO_SORSZAM legalább 1 legyen!")
+        raise ValueError("A DARAB es a KEZDO_SORSZAM legalabb 1 legyen!")
     files = sorted(
         (p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS),
         key=lambda p: (p.name.casefold(), p.name)
@@ -37,7 +37,7 @@ def select_images(folder, mode, start, count):
         return files[-count:]
     if mode == "recent":
         return sorted(files, key=lambda p: (-p.stat().st_mtime_ns, p.name.casefold(), p.name))[:count]
-    raise ValueError('A MOD értéke "range", "last" vagy "recent" lehet.')
+    raise ValueError('A MOD erteke "range", "last" vagy "recent" lehet.')
 
 
 def detect_text(image):
@@ -148,7 +148,7 @@ def build_preview(image, result, index, total, components, lines, window_size):
         cv2.putText(canvas, title, (x + 5, 25), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (240, 240, 240), 1)
     cv2.putText(canvas, f"{index + 1}/{total} | Komponensek: {components} | Sorok: {lines}",
                 (5, new_height + 60), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (240, 240, 240), 1)
-    cv2.putText(canvas, "N/Space: next | P: previous | R: rotate | Q/Esc: exit",
+    cv2.putText(canvas, "Jobbra nyil / N / Space: kovetkezo | Balra nyil / P: elozo | R: forgatas | Q / Esc: kilepes",
                 (5, new_height + 80), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (240, 240, 240), 1)
     return canvas
 
@@ -156,15 +156,15 @@ def build_preview(image, result, index, total, components, lines, window_size):
 
 def main():
     if DISPLAY_SCALE <= 0:
-        raise ValueError("A MERET legyen pozitív!")
+        raise ValueError("A MERET legyen pozitiv!")
     files = select_images(IMAGE_FOLDER, SELECTION_MODE, START_INDEX, IMAGE_COUNT)
     if not files:
-        print("Nincs kép a kiválasztott tartományban.")
+        print("Nincs kep a kivalasztott tartomanyban.")
         return
-    print(f"Kiválasztott képek ({len(files)}):")
+    print(f"Kivalasztott kepek ({len(files)}):")
     for i, path in enumerate(files, 1):
         print(f"  {i}. {path.name}")
-    print("Kattints a képablakra! N / szóköz: következő; P: előző; Q / Esc: kilépés.")
+    print("Kattints a kepablakra! Jobbra nyil / N / szokoz: kovetkezo; balra nyil / P: elozo; R: forgatas; Q / Esc: kilepes.")
     window = "Szovegdetektalas - kepnezegeto"
     window_size = get_display_size()
     cv2.namedWindow(window, cv2.WINDOW_AUTOSIZE)
@@ -180,32 +180,32 @@ def main():
                     # Az imdecode az ékezetes Windows-útvonalakat is kezeli.
                     image = cv2.imdecode(np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR)
                     if image is None:
-                        raise ValueError("Nem sikerült beolvasni a képet.")
+                        raise ValueError("Nem sikerult beolvasni a kepet.")
                 except (OSError, ValueError, cv2.error) as error:
-                    print(f"Beolvasási hiba: {error}")
+                    print(f"Beolvasasi hiba: {error}")
                     canvas = np.full((180, 700, 3), 35, dtype=np.uint8)
-                    cv2.putText(canvas, "Nem olvashato kep. N/Space: tovabb, P: vissza, Q: kilepes",
+                    cv2.putText(canvas, "Nem olvashato a kep. Jobbra nyil / N / Space: tovabb | Balra nyil / P: vissza | Q: kilepes",
                                 (10, 90), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (240, 240, 240), 1)
                 else:
                     image = np.ascontiguousarray(np.rot90(image, -rotations.get(path, 0)))
                     result, components, lines = detect_text(image)
-                    print(f"Komponensek száma: {components}; szövegsorjelöltek száma: {lines}")
+                    print(f"Komponensek szama: {components}; szovegsorjeloltek szama: {lines}")
                     canvas = build_preview(image, result, index, len(files), components, lines, window_size)
                 cv2.imshow(window, canvas)
                 cv2.setWindowTitle(window, f"{index + 1}/{len(files)} - {path.name}")
                 refresh = False
-            key = cv2.waitKey(50) & 0xFF
+            key = cv2.waitKeyEx(50)
             if key in (27, ord("q"), ord("Q")):
                 break
             if cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:
                 break
-            if key in (32, ord("n"), ord("N")):
+            if key in (32, ord("n"), ord("N"), 2555904, 65363, 16777236):
                 index = (index + 1) % len(files)
                 refresh = True
             elif key in (ord("r"), ord("R")):
                 rotations[files[index]] = (rotations.get(files[index], 0) + 1) % 4
                 refresh = True
-            elif key in (ord("p"), ord("P")):
+            elif key in (ord("p"), ord("P"), 2424832, 65361, 16777234):
                 index = (index - 1) % len(files)
                 refresh = True
     finally:
