@@ -58,7 +58,7 @@ def detect_text(image):
         area = stats[i, cv2.CC_STAT_AREA]
         if not (2 <= w <= 100 and 3 <= h <= 100):
             continue
-        if area < 12 or not (0.12 <= w / h <= 1.4) or not (0.12 <= area / (w * h) <= 0.9):
+        if area < 12 or not (0.12 <= w / h <= 1.4) or area / (w * h) < 0.12:
             continue
         components.append({"x": x, "y": y, "w": w, "h": h, "cx": x + w / 2, "cy": y + h / 2})
     components.sort(key=lambda k: k["x"])
