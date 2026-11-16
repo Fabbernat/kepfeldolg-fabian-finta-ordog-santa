@@ -1,14 +1,13 @@
 [https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt](https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt)
 # Karakterek, szöveg detektálása képen
 
+## Példák
+<img width="1152" height="795" alt="{45554CBF-3E27-4A70-AFE7-40C7A430DB2E}" src="https://github.com/user-attachments/assets/14eeee81-d277-43d8-8028-7761b359ceff" />
+<img width="1151" height="799" alt="{ABF2B79D-84CF-4463-A639-25F2F1CB4C19}" src="https://github.com/user-attachments/assets/14f7aa8d-ecf1-461c-bab2-50ae9a3761ee" />
+<img width="1161" height="802" alt="{3E6C0326-FA87-4032-BB4B-18C8BB124686}" src="https://github.com/user-attachments/assets/15451c61-cde7-4752-a02b-1b5211bf4371" />
+<img width="1227" height="796" alt="{78B98808-08C3-4A65-A052-AD78F3B04F8A}" src="https://github.com/user-attachments/assets/8e065eb0-7899-4aac-ae4d-0e7e9903d7d5" />
+<img width="1231" height="793" alt="{99307F42-EC8B-4E91-A5FB-D61065E066BB}" src="https://github.com/user-attachments/assets/9478580e-db80-44b5-91da-02bd4bd1aff7" />
 
-<img width="1200" height="1500" alt="0001_single_column" src="https://github.com/user-attachments/assets/e3a3fdf1-ebd2-4f0b-9dcb-d90805e6eacd" />
-<img width="1200" height="1500" alt="01_0001_single_column_detektalt" src="https://github.com/user-attachments/assets/734a270b-5e4f-4394-862e-5aa4da4a46b5" />
-
---
-
-<img width="1200" height="1500" alt="0008_table_and_labels" src="https://github.com/user-attachments/assets/9dc2122b-41b8-446e-9f97-c107b78affc5" />
-<img width="1200" height="1500" alt="08_0008_table_and_labels_detektalt" src="https://github.com/user-attachments/assets/de9bc9e5-1fb7-48f5-83a9-64069095f283" />
 
 ## Választott projekttéma:
 
