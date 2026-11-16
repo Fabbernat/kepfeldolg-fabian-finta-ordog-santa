@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps, ImageTk
 
-from nt_morfologiai_szovegdetektalas import detect_text
+from morfologiai_szovegdetektalas import detect_text
 
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}

@@ -1,5 +1,5 @@
 """Eredeti es detektalt kepek lapozhato osszehasonlitasa.
-Futtatas: python nt_szovegdetektalas_kepnezegeto.py
+Futtatas: python szovegdetektalas_kepnezegeto.py
 Fuggosegek: python -m pip install opencv-python numpy
 """
 from pathlib import Path

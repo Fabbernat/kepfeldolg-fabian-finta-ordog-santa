@@ -6,7 +6,7 @@ import tempfile
 import cv2
 import numpy as np
 
-from main import detect, read_image, save_results
+from tesseract import detect, read_image, save_results
 
 
 def sample():

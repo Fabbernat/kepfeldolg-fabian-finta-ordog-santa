@@ -1,8 +1,8 @@
 """Nyomtatott szöveg sor- és karakterjelölt-detektálása. Python 3.10+.
 
-GUI: python main.py
-CLI: python main.py kep.png --output eredmenyek
-OCR (Optical Character Recognition): python main.py kep.png --output eredmenyek --ocr --lang eng
+GUI: python tesseract.py
+CLI: python tesseract.py kep.png --output eredmenyek
+OCR (Optical Character Recognition): python tesseract.py kep.png --output eredmenyek --ocr --lang eng
 """
 import argparse
 import json
