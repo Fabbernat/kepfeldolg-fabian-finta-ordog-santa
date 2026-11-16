@@ -13,6 +13,10 @@ IMAGE_COUNT = 20
 DISPLAY_SCALE = 1.2             # Megjelenítési nagyítás
 MAX_WINDOW_WIDTH = 1500
 MAX_WINDOW_HEIGHT = 850
+MIN_GROUP_COMPONENTS = 5
+MAX_COMPONENT_WIDTH = 100
+MAX_COMPONENT_HEIGHT = 100
+LIGHT_TEXT_ON_DARK = False
 IMAGE_FOLDER = Path(__file__).resolve().parent / "sample-images"
 # Első 10:       MOD = "range", KEZDO_SORSZAM = 1
 # 11–20.:        MOD = "range", KEZDO_SORSZAM = 11
@@ -43,7 +47,8 @@ def select_images(folder, mode, start, count):
 def detect_text(image):
     # Geometric text candidates; stricter filtering can miss small or short text.
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    blurred = cv2.GaussianBlur(gray, (3, 3), 0)
+    working_gray = cv2.bitwise_not(gray) if LIGHT_TEXT_ON_DARK else gray
+    blurred = cv2.GaussianBlur(working_gray, (3, 3), 0)
     binary = cv2.adaptiveThreshold(
         blurred, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 5
     )
@@ -56,9 +61,12 @@ def detect_text(image):
         w = stats[i, cv2.CC_STAT_WIDTH]
         h = stats[i, cv2.CC_STAT_HEIGHT]
         area = stats[i, cv2.CC_STAT_AREA]
-        if not (2 <= w <= 100 and 3 <= h <= 100):
+        if not (
+                2 <= w <= MAX_COMPONENT_WIDTH
+                and 3 <= h <= MAX_COMPONENT_HEIGHT
+        ):
             continue
-        if area < 12 or not (0.12 <= w / h <= 1.4) or area / (w * h) < 0.12:
+        if area < 12 or not (0.08 <= w / h <= 1.4) or area / (w * h) < 0.12: # ezeket lehet állítgatni
             continue
         components.append({"x": x, "y": y, "w": w, "h": h, "cx": x + w / 2, "cy": y + h / 2})
     components.sort(key=lambda k: k["x"])
@@ -95,7 +103,7 @@ def detect_text(image):
     result = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
     lines = []
     for group in groups.values():
-        if len(group) < 5:
+        if len(group) < MIN_GROUP_COMPONENTS:
             continue
         heights = np.array([k["h"] for k in group])
         baselines = np.array([k["y"] + k["h"] for k in group])
