@@ -160,16 +160,40 @@ def build_preview(image, result, index, total, components, lines, window_size):
 
 def save_results(files):
     folder = Path(__file__).resolve().parent / "results"
-    folder.mkdir(exist_ok=True)
+    folder.mkdir(parents=True, exist_ok=True)
 
-    for index, path in enumerate(files[:20], start=1):
-        output = folder / f"{index:02d}_{path.stem}_detektalt.png"
-        if output.exists():
-            continue
+    def write_if_missing(output, data):
+        try:
+            file = output.open("xb")
+        except FileExistsError:
+            return
 
         try:
+            with file:
+                file.write(data)
+        except OSError:
+            output.unlink(missing_ok=True)
+            raise
+
+        print(f"Mentve: {output.name}")
+
+    for index, path in enumerate(files[:20], start=1):
+        prefix = f"{index:02d}_{path.stem}"
+        original_output = folder / f"{prefix}_eredeti{path.suffix}"
+        result_output = folder / f"{prefix}_detektalt.png"
+
+        try:
+            # Az eredeti fájl másolása, újrakódolás nélkül.
+            if not original_output.exists():
+                write_if_missing(original_output, path.read_bytes())
+
+            # A már meglévő eredményt nem számoljuk újra.
+            if result_output.exists():
+                continue
+
             image = cv2.imdecode(
-                np.fromfile(str(path), dtype=np.uint8), cv2.IMREAD_COLOR
+                np.fromfile(str(path), dtype=np.uint8),
+                cv2.IMREAD_COLOR,
             )
             if image is None:
                 raise ValueError("A bemeneti kép nem olvasható.")
@@ -179,15 +203,10 @@ def save_results(files):
             if not ok:
                 raise ValueError("A PNG-kódolás sikertelen.")
 
-            with output.open("xb") as file:
-                file.write(png.tobytes())
+            write_if_missing(result_output, png.tobytes())
 
-            print(f"Mentve: {output.name}")
-        except FileExistsError:
-            continue
         except (OSError, ValueError, cv2.error) as error:
             print(f"Nem sikerült menteni ({path.name}): {error}")
-
 
 def main():
     if DISPLAY_SCALE <= 0:

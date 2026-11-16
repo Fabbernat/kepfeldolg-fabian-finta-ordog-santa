@@ -38,10 +38,9 @@ class TextDetectorApp:
             ("Forgatás", self.rotate),
             ("Mentés", self.save),
         ]
+
         for text, command in actions:
-            ttk.Button(toolbar, text=text, command=command).pack(
-                side="left", padx=3
-            )
+            ttk.Button(toolbar, text=text, command=command).pack(side="left", padx=3)
 
         panels = ttk.Frame(root)
         panels.pack(fill="both", expand=True)
