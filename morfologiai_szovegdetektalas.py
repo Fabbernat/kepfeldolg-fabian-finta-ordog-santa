@@ -102,11 +102,11 @@ def find_text_lines(gray, light_text):
 
 def detect_text(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    light_text = np.median(gray) < 128
+    light_text = np.median(gray) < 128 # True, ha világosabb a betű, mint a háttér
     lines = find_text_lines(gray, light_text)
     turns = 0
     if not lines:
-        for turns, trial in ((0, gray), (1, np.rot90(gray).copy())):
+        for turns, trial in ((0, gray), (1, np.rot90(gray).copy())): # Ha nem álló a kép, megpróbáljuk forgatással
             polarities = (not light_text,) if turns == 0 else (light_text, not light_text)
             for polarity in polarities:
                 lines = find_text_lines(trial, polarity)
@@ -121,7 +121,7 @@ def detect_text(image):
             cv2.rectangle(result, (x1, y1), (x2 - 1, y2 - 1), (0, 255, 0), 1)
         left, top = min(b[0] for b in boxes), min(b[1] for b in boxes)
         right, bottom = max(b[2] for b in boxes), max(b[3] for b in boxes)
-        cv2.rectangle(result, (left, top), (right - 1, bottom - 1), (0, 165, 255), 2)
+        cv2.rectangle(result, (left, top), (right - 1, bottom - 1), (0, 165, 255), 2) # négyzetek rajzolása
     return np.rot90(result, -turns).copy(), sum(map(len, lines)), len(lines)
 
 
