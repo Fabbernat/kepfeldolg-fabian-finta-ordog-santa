@@ -1,5 +1,5 @@
 """Eredeti es detektalt kepek lapozhato osszehasonlitasa.
-Futtatas: python morfologiai_szovegdetektalas.py
+Futtatas: python algorithm.py
 Fuggosegek: python -m pip install opencv-python numpy
 """
 from pathlib import Path
@@ -41,15 +41,15 @@ def select_images(folder, mode, start, count):
 
 
 def find_text_lines(gray, light_text):
-    source = cv2.bitwise_not(gray) if light_text else gray
+    source = cv2.bitwise_not(gray) if light_text else gray # átalakítja teljesen fekete-fehérré
     mask = cv2.adaptiveThreshold(
         source, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY_INV, 41, 9
-    )
+    ) # src, maxValue, adaptiveMethod, thresholdType, blockSize
     _, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     x, y, width, height, area = stats.T
     valid = ((width >= 2) & (height >= 5) & (area >= 12)
              & (width <= 2.2 * height) & (height <= 18 * width)
-             & (area >= 0.12 * width * height) & (height <= 0.25 * gray.shape[0]))
+             & (area >= 0.12 * width * height) & (height <= 0.30 * gray.shape[0]))
     valid[0] = False
     ids = np.flatnonzero(valid)
     if len(ids) < 3:
@@ -76,7 +76,7 @@ def find_text_lines(gray, light_text):
         if len(chars) < 3:
             continue
         bottom = y[chars] + height[chars]
-        if np.std(bottom) > 0.29 * size:
+        if np.std(bottom) > 0.29 * size: # emiatt nem ismeri fel a ferde szövegeket
             continue
         left, top = min(x[chars]), min(y[chars])
         right, end = max(x[chars] + width[chars]), max(bottom)
@@ -102,7 +102,7 @@ def find_text_lines(gray, light_text):
 
 def detect_text(image):
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-    light_text = np.median(gray) < 128 # True, ha világosabb a betű, mint a háttér
+    light_text = np.median(gray) < 128 # True, ha sötét a kép mediánja
     lines = find_text_lines(gray, light_text)
     turns = 0
     if not lines:

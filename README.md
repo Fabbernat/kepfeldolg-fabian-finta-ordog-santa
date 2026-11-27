@@ -19,9 +19,7 @@
 A program nyomtatott szöveget tartalmazó képeken keres karakter- és sorjelölteket. A karaktereket zöld, a sorokat narancssárga kerettel jelöli. OpenCV-alapú képfeldolgozást használ, Tesseract nélkül. A szöveg tartalmát nem olvassa ki.
 
 ## Fájlok
-
-- **`text_det_gui.py`** – Tkinter-alapú grafikus felület. Egyedi képek és mappák megnyitását, ábécésorrendű lapozást, 90°-os forgatást és az aktuális eredmény mentését biztosítja. Egymás mellett mutatja az eredeti és a feldolgozott képet. Kezeli az EXIF szerinti tájolást és az átlátszó hátteret.
-- **`morfologiai_szovegdetektalas.py`** – A detektálási algoritmust tartalmazza. Adaptív küszöböléssel és összefüggőkomponens-kereséssel karakterjelölteket képez, majd morfológiai tágítással sorjelöltekbe csoportosítja őket. Sikertelen első keresés esetén másik kontrasztirányt és 90°-os elforgatást is kipróbál. Önállóan indítva a `sample-images` mappából dolgozik, legfeljebb 20 kiválasztott eredményt automatikusan elment, majd OpenCV-ablakban megjeleníti a képeket.
+- **`algorithm.py`** – A detektálási algoritmust tartalmazza. Adaptív küszöböléssel és összefüggőkomponens-kereséssel karakterjelölteket képez, majd morfológiai tágítással sorjelöltekbe csoportosítja őket. Sikertelen első keresés esetén másik kontrasztirányt és 90°-os elforgatást is kipróbál. Önállóan indítva a `sample-images` mappából dolgozik, legfeljebb 20 kiválasztott eredményt automatikusan elment, majd OpenCV-ablakban megjeleníti a képeket.
 
 ## Telepítés és indítás
 
@@ -35,7 +33,7 @@ python text_det_gui.py
 Az OpenCV-s nézegető külön is indítható:
 
 ```bash
-python morfologiai_szovegdetektalas.py
+python algorithm.py
 ```
 
 ## Használat

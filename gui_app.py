@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps, ImageTk
 
-from morfologiai_szovegdetektalas import detect_text
+from algorithm import detect_text
 
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
@@ -175,7 +175,7 @@ class TextDetectorApp:
             if image is None:
                 continue
 
-            preview = image.copy()
+            preview = image
             preview.thumbnail(
                 (
                     max(1, label.winfo_width()),
