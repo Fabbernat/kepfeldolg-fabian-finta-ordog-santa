@@ -13,6 +13,24 @@ IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 RESULTS_FOLDER = Path(__file__).resolve().parent / "results"
 
 
+def sharpen_and_mask(image_bgr):
+    """A detektáláshoz 0 és 255 értékű, egycsatornás maszkot készít."""
+    gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
+    kernel = np.array(
+        [[0, -0.25, 0], [-0.25, 2, -0.25], [0, -0.25, 0]],
+        dtype=np.float32,
+    )
+    sharpened = cv2.filter2D(gray, ddepth=-1, kernel=kernel)
+
+    # A világos szöveget is sötét előtérként adjuk át a detektornak.
+    if np.median(gray) < 128:
+        sharpened = cv2.bitwise_not(sharpened)
+
+    return cv2.adaptiveThreshold(
+        sharpened, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9
+    )
+
+
 class TextDetectorApp:
     def __init__(self, root):
         self.root = root
@@ -41,6 +59,14 @@ class TextDetectorApp:
 
         for text, command in actions:
             ttk.Button(toolbar, text=text, command=command).pack(side="left", padx=3)
+
+        self.preprocessing = tk.BooleanVar(master=root, value=True)
+        ttk.Checkbutton(
+            toolbar,
+            text="Élesítés és bináris maszk",
+            variable=self.preprocessing,
+            command=self.refresh_processing,
+        ).pack(side="left", padx=3)
 
         panels = ttk.Frame(root)
         panels.pack(fill="both", expand=True)
@@ -121,6 +147,10 @@ class TextDetectorApp:
             self.rotations[path] = (self.rotations.get(path, 0) + 1) % 4
             self.process()
 
+    def refresh_processing(self):
+        if self.files:
+            self.process()
+
     def process(self):
         path = self.files[self.index]
         self.original = None
@@ -155,6 +185,9 @@ class TextDetectorApp:
             image_bgr = cv2.cvtColor(
                 np.array(self.original), cv2.COLOR_RGB2BGR
             )
+            if self.preprocessing.get():
+                mask = sharpen_and_mask(image_bgr)
+                image_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
             result_bgr, characters, lines = detect_text(image_bgr)
             self.result = Image.fromarray(
                 cv2.cvtColor(result_bgr, cv2.COLOR_BGR2RGB)
