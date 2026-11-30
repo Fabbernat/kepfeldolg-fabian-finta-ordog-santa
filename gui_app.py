@@ -60,6 +60,14 @@ class TextDetectorApp:
         for text, command in actions:
             ttk.Button(toolbar, text=text, command=command).pack(side="left", padx=3)
 
+        self.auto_deskew = tk.BooleanVar(master=root, value=False)
+        ttk.Checkbutton(
+            toolbar,
+            text="Automatikus kiegyenesítés",
+            variable=self.auto_deskew,
+            command=self.refresh_processing,
+        ).pack(side="left", padx=3)
+
         self.preprocessing = tk.BooleanVar(master=root, value=True)
         ttk.Checkbutton(
             toolbar,
@@ -185,6 +193,13 @@ class TextDetectorApp:
             image_bgr = cv2.cvtColor(
                 np.array(self.original), cv2.COLOR_RGB2BGR
             )
+            if self.auto_deskew.get():
+                # Csak bekapcsolt állapotban töltjük be a kiegészítő modult.
+                from deskew_module import kiegyenesites
+                self.status.set(f"Kiegyenesítés… {path.name}")
+                self.root.update_idletasks()
+                image_bgr = kiegyenesites(image_bgr)
+
             if self.preprocessing.get():
                 mask = sharpen_and_mask(image_bgr)
                 image_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
@@ -204,19 +219,30 @@ class TextDetectorApp:
         )
 
     def redraw(self, event=None):
-        for label, image in zip(self.labels, (self.original, self.result)):
+        for label, image in zip(
+                self.labels,
+                (self.original, self.result)
+        ):
             if image is None:
                 continue
 
-            preview = image
+            # Másolatot készítünk, így az eredeti
+            # kép felbontása változatlan marad.
+            preview = image.copy()
+
             preview.thumbnail(
                 (
                     max(1, label.winfo_width()),
-                    max(1, label.winfo_height()),
+                    max(1, label.winfo_height())
                 ),
-                Image.Resampling.LANCZOS,
+                Image.Resampling.LANCZOS
             )
-            photo = ImageTk.PhotoImage(preview, master=self.root)
+
+            photo = ImageTk.PhotoImage(
+                preview,
+                master=self.root
+            )
+
             label.configure(image=photo)
             label.image = photo
 
