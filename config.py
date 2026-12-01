@@ -2,7 +2,7 @@ from pathlib import Path
 
 BASE_FOLDER = Path(__file__).resolve().parent
 
-IMAGE_FOLDER = BASE_FOLDER / "sample-images"
+IMAGE_FOLDER = BASE_FOLDER / "sample_images"
 RESULTS_FOLDER = BASE_FOLDER / "results"
 
 SELECTION_MODE = "range"

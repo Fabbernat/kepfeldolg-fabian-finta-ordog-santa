@@ -4,18 +4,18 @@ from tkinter import filedialog, messagebox, ttk
 
 import cv2
 import numpy as np
-from PIL import Image, ImageOps, ImageTk
+from PIL import Image, ImageOps
 
 from algorithm import detect_text_debug
 from zoom_canvas import ZoomCanvas
 from debug_panel import DebugPanel
 from preprocessing import sharpen_and_mask
 
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
-RESULTS_FOLDER = Path(__file__).resolve().parent / "results"
+IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}
+BASE_FOLDER = Path(__file__).resolve().parent
 
-
-
+RESULTS_FOLDER = BASE_FOLDER / 'results'
+SAMPLE_FOLDER = BASE_FOLDER / 'sample_images'
 
 class TextDetectorApp:
     def __init__(self, root):
@@ -25,74 +25,79 @@ class TextDetectorApp:
         self.rotations = {}
         self.original = None
         self.result = None
+        self.trace = None
+        self.selected = None
+        self.zoom = 1.0
+        self.center = (0.5, 0.5)
 
-        root.title("Szövegdetektálás")
-        width = min(1400, root.winfo_screenwidth() - 80)
-        height = min(850, root.winfo_screenheight() - 100)
-        root.geometry(f"{width}x{height}")
-
+        root.title('Szövegdetektálás')
+        root.geometry(f'{min(1400,root.winfo_screenwidth()-80)}x{min(850,root.winfo_screenheight()-100)}')
         toolbar = ttk.Frame(root, padding=8)
-        toolbar.pack(fill="x")
-
-        actions = [
-            ("Kép megnyitása", self.open_image),
-            ("Mappa megnyitása", self.open_folder),
-            ("Előző", lambda: self.navigate(-1)),
-            ("Következő", lambda: self.navigate(1)),
-            ("Forgatás", self.rotate),
-            ("Mentés", self.save),
-        ]
-
-        for text, command in actions:
-            ttk.Button(toolbar, text=text, command=command).pack(side="left", padx=3)
-
-        self.preprocessing = tk.BooleanVar(master=root, value=True)
-        ttk.Checkbutton(
-            toolbar,
-            text="Élesítés és bináris maszk",
-            variable=self.preprocessing,
-            command=self.refresh_processing,
-        ).pack(side="left", padx=3)
+        toolbar.pack(fill='x')
+        for title, action in [('Kép megnyitása', self.open_image), ('Mappa megnyitása', self.open_folder),
+                              ('Előző', lambda: self.navigate(-1)), ('Következő', lambda: self.navigate(1)),
+                              ('Forgatás', self.rotate), ('Mentés', self.save)]:
+            ttk.Button(toolbar, text=title, command=action).pack(side='left', padx=3)
+        controls = ttk.Frame(root, padding=(8,0,8,6))
+        controls.pack(fill='x')
+        self.preprocessing = tk.BooleanVar(value=True)
+        ttk.Checkbutton(controls, text='Élesítés és bináris maszk', variable=self.preprocessing,
+                        command=self.refresh_processing).pack(side='left', padx=3)
+        self.rejected = tk.BooleanVar(value=True)
+        ttk.Checkbutton(controls, text='Elutasított jelöltek', variable=self.rejected,
+                        command=self.redraw).pack(side='left', padx=3)
+        self.stage = tk.StringVar(value='Detektált')
+        stage = ttk.Combobox(controls, textvariable=self.stage, state='readonly', width=17,
+                             values=('Detektált','Bináris maszk','Dilatáció'))
+        stage.pack(side='left', padx=3)
+        stage.bind('<<ComboboxSelected>>', self.redraw)
+        ttk.Button(controls, text='−', width=3, command=lambda: self.set_view(self.zoom/1.25,self.center)).pack(side='left')
+        self.zoom_text = tk.StringVar(value='100%')
+        ttk.Label(controls,textvariable=self.zoom_text,width=6,anchor='center').pack(side='left')
+        ttk.Button(controls, text='+', width=3, command=lambda: self.set_view(self.zoom*1.25,self.center)).pack(side='left')
+        ttk.Button(controls, text='Illesztés', command=lambda: self.set_view(1.0,(0.5,0.5))).pack(side='left', padx=3)
 
         panels = ttk.Frame(root)
-        panels.pack(fill="both", expand=True)
-        panels.columnconfigure(0, weight=1, uniform="pictures")
-        panels.columnconfigure(1, weight=1, uniform="pictures")
+        panels.pack(fill='both', expand=True)
+        panels.columnconfigure(0, weight=1, uniform='pictures')
+        panels.columnconfigure(1, weight=1, uniform='pictures')
         panels.rowconfigure(1, weight=1)
-
-        self.labels = []
+        self.canvases = []
+        for column, title in enumerate(('Eredeti','Detektált / feldolgozási lépés')):
+            ttk.Label(panels, text=title).grid(row=0,column=column)
+            canvas = ZoomCanvas(panels, on_view=self.set_view,
+                                on_select=self.select_component if column else None)
+            canvas.grid(row=1,column=column,sticky='nsew',padx=4,pady=4)
+            self.canvases.append(canvas)
         self.debug_panel = DebugPanel(root)
-        self.debug_panel.pack(fill="x")
+        self.debug_panel.pack(fill='x')
+        self.status = tk.StringVar(value='Nyiss meg egy képet vagy egy mappát.')
+        ttk.Label(root,textvariable=self.status,padding=6).pack(fill='x')
+        ttk.Label(root,text='Görgő: nagyítás | Húzás: mozgatás | Kattintás: komponens | Nyilak: lapozás | R: forgatás | Ctrl+S: mentés').pack(fill='x')
+        root.bind('<Left>',lambda e:self.navigate(-1))
+        root.bind('<Right>',lambda e:self.navigate(1))
+        root.bind('<r>',lambda e:self.rotate())
+        root.bind('<R>',lambda e:self.rotate())
+        root.bind('<Control-s>',lambda e:self.save())
+        root.bind('<Escape>',lambda e:root.destroy())
 
-        for column, title in enumerate(("Eredeti", "Detektált")):
-            ttk.Label(panels, text=title).grid(row=0, column=column)
-            canvas = ZoomCanvas(panels)
-            self.labels.append(canvas)
+    def set_view(self, zoom, center):
+        self.zoom = max(0.25,min(8.0,zoom))
+        self.center = center
+        self.zoom_text.set(f'{self.zoom:.0%}')
+        for canvas in self.canvases:
+            canvas.set_view(self.zoom,center)
 
-        self.status = tk.StringVar(value="Nyiss meg egy képet vagy egy mappát.")
-        ttk.Label(root, textvariable=self.status, padding=8).pack(fill="x")
-        ttk.Label(
-            root,
-            text="Bal / jobb nyíl: lapozás | R: forgatás | Ctrl+S: mentés | Esc: kilépés",
-            padding=8,
-        ).pack(fill="x")
-
-        root.bind("<Left>", lambda event: self.navigate(-1))
-        root.bind("<Right>", lambda event: self.navigate(1))
-        root.bind("<r>", lambda event: self.rotate())
-        root.bind("<R>", lambda event: self.rotate())
-        root.bind("<Control-s>", lambda event: self.save())
-        root.bind("<Escape>", lambda event: root.destroy())
+    def select_component(self, ident):
+        self.selected = ident
+        self.debug_panel.show(ident)
+        for canvas in self.canvases:
+            canvas.selected = ident
+            canvas.redraw()
 
     def open_image(self):
-        filename = filedialog.askopenfilename(
-            parent=self.root,
-            title="Kép kiválasztása",
-            filetypes=[
-                ("Képek", tuple("*" + ext for ext in sorted(IMAGE_EXTENSIONS))),
-                ("Minden fájl", "*.*"),
-            ],
-        )
+        filename = filedialog.askopenfilename(parent=self.root,title='Kép kiválasztása',
+            filetypes=[('Képek',tuple('*'+ext for ext in sorted(IMAGE_EXTENSIONS))),('Minden fájl','*.*')])
         if filename:
             self.files = [Path(filename)]
             self.index = 0
@@ -102,36 +107,27 @@ class TextDetectorApp:
         folder = filedialog.askdirectory(parent=self.root)
         if not folder:
             return
-
         try:
-            files = sorted(
-                (
-                    path for path in Path(folder).iterdir()
-                    if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
-                ),
-                key=lambda path: (path.name.casefold(), path.name),
-            )
+            files = sorted((p for p in Path(folder).iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS),
+                           key=lambda p:(p.name.casefold(),p.name))
         except OSError as error:
-            messagebox.showerror("Mappamegnyitási hiba", str(error))
+            messagebox.showerror('Mappamegnyitási hiba',str(error))
             return
-
         if not files:
-            messagebox.showinfo("Üres mappa", "Nincs támogatott kép a mappában.")
+            messagebox.showinfo('Üres mappa','Nincs támogatott kép a mappában.')
             return
-
-        self.files = files
-        self.index = 0
+        self.files,self.index = files,0
         self.process()
 
-    def navigate(self, step):
+    def navigate(self,step):
         if self.files:
-            self.index = (self.index + step) % len(self.files)
+            self.index = (self.index+step)%len(self.files)
             self.process()
 
     def rotate(self):
         if self.files:
             path = self.files[self.index]
-            self.rotations[path] = (self.rotations.get(path, 0) + 1) % 4
+            self.rotations[path] = (self.rotations.get(path,0)+1)%4
             self.process()
 
     def refresh_processing(self):
@@ -140,103 +136,89 @@ class TextDetectorApp:
 
     def process(self):
         path = self.files[self.index]
-        self.original = None
-        self.result = None
-        for label in self.labels:
-            label.configure(image="")
-            label.image = None
-
-        self.status.set(f"Betöltés… {path.name}")
+        self.original = self.result = self.trace = self.selected = None
+        self.debug_panel.set_trace(None)
+        self.redraw()
+        self.set_view(1.0,(0.5,0.5))
+        self.status.set(f'Betöltés… {path.name}')
         self.root.update_idletasks()
-
         try:
             with Image.open(path) as image:
-                loaded = ImageOps.exif_transpose(image).convert("RGBA")
-                background = Image.new("RGBA", loaded.size, "white")
-                original = Image.alpha_composite(background, loaded).convert("RGB")
-
-            angle = -90 * self.rotations.get(path, 0)
-            self.original = original.rotate(angle, expand=True)
+                loaded = ImageOps.exif_transpose(image).convert('RGBA')
+                background = Image.new('RGBA',loaded.size,'white')
+                original = Image.alpha_composite(background,loaded).convert('RGB')
+            self.original = original.rotate(-90*self.rotations.get(path,0),expand=True)
         except Exception as error:
-            self.status.set("A képet nem sikerült megnyitni.")
-            messagebox.showerror(
-                "Képbetöltési hiba", f"{path}\n\n{error}"
-            )
+            self.status.set('A képet nem sikerült megnyitni.')
+            messagebox.showerror('Képbetöltési hiba',f'{path}\n\n{error}')
             return
-
         self.redraw()
-        self.status.set(f"Feldolgozás… {path.name}")
+        self.status.set(f'Feldolgozás… {path.name}')
         self.root.update_idletasks()
-
         try:
-            image_bgr = cv2.cvtColor(
-                np.array(self.original), cv2.COLOR_RGB2BGR
-            )
+            image_bgr = cv2.cvtColor(np.array(self.original),cv2.COLOR_RGB2BGR)
             if self.preprocessing.get():
-                mask = sharpen_and_mask(image_bgr)
-                image_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
-            result_bgr, characters, lines, debug_data = detect_text_debug(
-                image_bgr
-            )
-            self.result = Image.fromarray(
-                cv2.cvtColor(result_bgr, cv2.COLOR_BGR2RGB)
-            )
+                image_bgr = cv2.cvtColor(sharpen_and_mask(image_bgr),cv2.COLOR_GRAY2BGR)
+            result_bgr,characters,lines,self.trace = detect_text_debug(image_bgr)
+            self.result = Image.fromarray(cv2.cvtColor(result_bgr,cv2.COLOR_BGR2RGB))
         except Exception as error:
-            self.status.set("A kép megnyílt, de a detektálás sikertelen.")
-            messagebox.showerror("Detektálási hiba", str(error))
+            self.trace = None
+            self.status.set('A kép megnyílt, de a detektálás sikertelen.')
+            messagebox.showerror('Detektálási hiba',str(error))
             return
-
+        self.debug_panel.set_trace(self.trace)
         self.redraw()
-        self.status.set(
-            f"{self.index + 1}/{len(self.files)} — {path.name} | "
-            f"Karakterjelöltek: {characters} | Sorjelöltek: {lines}"
-        )
+        self.status.set(f'{self.index+1}/{len(self.files)} — {path.name} | Karakterjelöltek: {characters} | Sorjelöltek: {lines}')
 
-    def redraw(self, event=None):
-        for label, image in zip(self.labels, (self.original, self.result)):
-            if image is None:
-                continue
-
-            preview = image
-            preview.thumbnail(
-                (
-                    max(1, label.winfo_width()),
-                    max(1, label.winfo_height()),
-                ),
-                Image.Resampling.LANCZOS,
-            )
-            photo = ImageTk.PhotoImage(preview, master=self.root)
-            label.configure(image=photo)
-            label.image = photo
+    def redraw(self,event=None):
+        self.canvases[0].set_image(self.original)
+        trace = self.trace
+        if trace is None:
+            self.canvases[1].set_image(None)
+            return
+        stage = self.stage.get()
+        key = {'Detektált':'base','Bináris maszk':'mask','Dilatáció':'joined'}[stage]
+        pixels = trace[key]
+        # If fewer than three components passed filtering, dilation was not performed.
+        if pixels is None:
+            pixels = np.zeros_like(trace['base'])
+        picture = Image.fromarray(pixels).convert('RGB')
+        overlays = [(b,'#ffA500',2,(),None) for b in trace['line_boxes']]
+        if self.rejected.get():
+            for i,record in trace['components'].items():
+                if record['status'] == 'rejected':
+                    overlays.append((record['box'],'#ef4444',1,(3,2),i))
+                elif record['status'] == 'mark':
+                    overlays.append((record['box'],'#c084fc',1,(3,2),i))
+        overlays.extend((b,'#00ff00',1,(),i) for i,b in trace['character_boxes'])
+        for canvas in self.canvases:
+            canvas.selected = self.selected
+        self.canvases[1].set_image(picture,overlays)
 
     def save(self):
         if self.result is None:
-            messagebox.showinfo("Mentés", "Előbb dolgozz fel egy képet.")
+            messagebox.showinfo('Mentés','Előbb dolgozz fel egy képet.')
             return
-
         source = self.files[self.index]
-        output = RESULTS_FOLDER / f"{source.name}_detektalt.png"
-
+        output = RESULTS_FOLDER / f'{source.name}_detektalt.png'
         try:
-            RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
-            with output.open("xb") as file:
+            RESULTS_FOLDER.mkdir(parents=True,exist_ok=True)
+            with output.open('xb') as file:
                 try:
-                    self.result.save(file, format="PNG")
+                    self.result.save(file,format='PNG')
                 except Exception:
                     file.close()
                     output.unlink(missing_ok=True)
                     raise
         except FileExistsError:
-            messagebox.showinfo(
-                "Már elmentve", f"A fájl már létezik:\n{output}"
-            )
+            messagebox.showinfo('Már elmentve',f'A fájl már létezik:\n{output}')
         except Exception as error:
-            messagebox.showerror("Mentési hiba", str(error))
+            messagebox.showerror('Mentési hiba',str(error))
         else:
-            self.status.set(f"Elmentve — {output.name}")
+            self.status.set(f'Elmentve — {output.name}')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     root = tk.Tk()
     TextDetectorApp(root)
     root.mainloop()
