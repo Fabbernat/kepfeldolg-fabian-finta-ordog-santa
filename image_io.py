@@ -1,0 +1,111 @@
+import cv2
+import numpy as np
+
+from algorithm import detect_text
+from config import IMAGE_EXTENSIONS, RESULTS_FOLDER
+
+
+def select_images(folder, mode, start, count):
+    if not folder.is_dir():
+        raise FileNotFoundError(
+            f"Nem található a képmappa: {folder}"
+        )
+
+    if count < 1 or start < 1:
+        raise ValueError(
+            "A darabszám és a kezdősorszám legalább 1 legyen!"
+        )
+
+    files = sorted(
+        (
+            p for p in folder.iterdir()
+            if p.is_file()
+            and p.suffix.lower() in IMAGE_EXTENSIONS
+        ),
+        key=lambda p: (p.name.casefold(), p.name)
+    )
+
+    if mode == "range":
+        return files[start - 1:start - 1 + count]
+
+    if mode == "last":
+        return files[-count:]
+
+    if mode == "recent":
+        return sorted(
+            files,
+            key=lambda p: (
+                -p.stat().st_mtime_ns,
+                p.name.casefold(),
+                p.name
+            )
+        )[:count]
+
+    raise ValueError("Ismeretlen kiválasztási mód.")
+
+
+def load_image(path):
+    image = cv2.imdecode(
+        np.fromfile(str(path), dtype=np.uint8),
+        cv2.IMREAD_COLOR
+    )
+
+    if image is None:
+        raise ValueError("A kép nem olvasható.")
+
+    return image
+
+
+def write_if_missing(output, data):
+    try:
+        file = output.open("xb")
+    except FileExistsError:
+        return
+
+    try:
+        with file:
+            file.write(data)
+    except OSError:
+        output.unlink(missing_ok=True)
+        raise
+
+    print(f"Mentve: {output.name}")
+
+
+def save_results(files):
+    RESULTS_FOLDER.mkdir(parents=True, exist_ok=True)
+
+    for index, path in enumerate(files[:20], start=1):
+        prefix = f"{index:02d}_{path.stem}"
+
+        original_output = (
+            RESULTS_FOLDER / f"{prefix}_eredeti{path.suffix}"
+        )
+
+        result_output = (
+            RESULTS_FOLDER / f"{prefix}_detektalt.png"
+        )
+
+        try:
+            if not original_output.exists():
+                write_if_missing(
+                    original_output, path.read_bytes()
+                )
+
+            if result_output.exists():
+                continue
+
+            image = load_image(path)
+            result, _, _ = detect_text(image)
+
+            ok, png = cv2.imencode(".png", result)
+
+            if not ok:
+                raise ValueError("A PNG-kódolás sikertelen.")
+
+            write_if_missing(
+                result_output, png.tobytes()
+            )
+
+        except (OSError, ValueError, cv2.error) as error:
+            print(f"Mentési hiba ({path.name}): {error}")

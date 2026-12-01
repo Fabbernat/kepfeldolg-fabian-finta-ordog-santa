@@ -59,10 +59,10 @@ def contains_text(kep, threshold=70.0):
     return contains_text, round(score, 1)
 
 
-# kep = cv2.imread("sample-images/0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg")
-# kep = cv2.imread("sample-images/1b422f6b-1153-498a-958e-415ebb4d9fe9.jpg")
-# kep = cv2.imread("sample-images/1cfd6b8b-d6a7-4fb7-ab81-a72119a681f0.jpg")
-kep = cv2.imread("sample-images/cat.jpg")
+# kep = cv2.imread("sample_images/0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg")
+# kep = cv2.imread("sample_images/1b422f6b-1153-498a-958e-415ebb4d9fe9.jpg")
+# kep = cv2.imread("sample_images/1cfd6b8b-d6a7-4fb7-ab81-a72119a681f0.jpg")
+kep = cv2.imread("sample_images/cat.jpg")
 
 if kep is None:
     print("Nem sikerült betölteni a képet.")

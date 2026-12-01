@@ -19,7 +19,7 @@
 A program nyomtatott szöveget tartalmazó képeken keres karakter- és sorjelölteket. A karaktereket zöld, a sorokat narancssárga kerettel jelöli. OpenCV-alapú képfeldolgozást használ, Tesseract nélkül. A szöveg tartalmát nem olvassa ki.
 
 ## Fájlok
-- **`algorithm.py`** – A detektálási algoritmust tartalmazza. Adaptív küszöböléssel és összefüggőkomponens-kereséssel karakterjelölteket képez, majd morfológiai tágítással sorjelöltekbe csoportosítja őket. Sikertelen első keresés esetén másik kontrasztirányt és 90°-os elforgatást is kipróbál. Önállóan indítva a `sample-images` mappából dolgozik, legfeljebb 20 kiválasztott eredményt automatikusan elment, majd OpenCV-ablakban megjeleníti a képeket.
+- **`algorithm.py`** – A detektálási algoritmust tartalmazza. Adaptív küszöböléssel és összefüggőkomponens-kereséssel karakterjelölteket képez, majd morfológiai tágítással sorjelöltekbe csoportosítja őket. Sikertelen első keresés esetén másik kontrasztirányt és 90°-os elforgatást is kipróbál. Önállóan indítva a `sample_images` mappából dolgozik, legfeljebb 20 kiválasztott eredményt automatikusan elment, majd OpenCV-ablakban megjeleníti a képeket.
 
 ## Telepítés és indítás
 

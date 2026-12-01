@@ -131,7 +131,7 @@ def keretez(kep, sorok, meretarany=1.0):
     return jelolt
 
 
-alap = Path(__file__).resolve().parent / "sample-images" / "0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg"
+alap = Path(__file__).resolve().parent / "sample_images" / "0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg"
 utvonal = Path(sys.argv[1]).expanduser() if len(sys.argv) > 1 else alap
 kep = cv2.imread(str(utvonal))
 

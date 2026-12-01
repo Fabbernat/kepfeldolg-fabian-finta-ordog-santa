@@ -17,7 +17,7 @@ MIN_GROUP_COMPONENTS = 5
 MAX_COMPONENT_WIDTH = 100
 MAX_COMPONENT_HEIGHT = 100
 LIGHT_TEXT_ON_DARK = False
-IMAGE_FOLDER = Path(__file__).resolve().parent / "sample-images"
+IMAGE_FOLDER = Path(__file__).resolve().parent / "sample_images"
 # Első 10:       MOD = "range", KEZDO_SORSZAM = 1
 # 11–20.:        MOD = "range", KEZDO_SORSZAM = 11
 # Utolsó 10:     MOD = "last" (ábécés lista vége, növekvő sorrendben)
