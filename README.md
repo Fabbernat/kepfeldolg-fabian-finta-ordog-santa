@@ -27,7 +27,7 @@ A két Python-fájl legyen ugyanabban a mappában. A grafikus felülethez Tkinte
 
 ```bash
 python -m pip install opencv-python numpy pillow
-python text_det_gui.py
+python gui_app.py
 ```
 
 Az OpenCV-s nézegető külön is indítható:
