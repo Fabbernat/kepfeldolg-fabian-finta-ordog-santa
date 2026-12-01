@@ -6,29 +6,15 @@ import cv2
 import numpy as np
 from PIL import Image, ImageOps, ImageTk
 
-from algorithm import detect_text
-
+from algorithm import detect_text_debug
+from zoom_canvas import ZoomCanvas
+from debug_panel import DebugPanel
+from preprocessing import sharpen_and_mask
 
 IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp", ".tif", ".tiff", ".webp"}
 RESULTS_FOLDER = Path(__file__).resolve().parent / "results"
 
 
-def sharpen_and_mask(image_bgr):
-    """A detektáláshoz 0 és 255 értékű, egycsatornás maszkot készít."""
-    gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
-    kernel = np.array(
-        [[0, -0.25, 0], [-0.25, 2, -0.25], [0, -0.25, 0]],
-        dtype=np.float32,
-    )
-    sharpened = cv2.filter2D(gray, ddepth=-1, kernel=kernel)
-
-    # A világos szöveget is sötét előtérként adjuk át a detektornak.
-    if np.median(gray) < 128:
-        sharpened = cv2.bitwise_not(sharpened)
-
-    return cv2.adaptiveThreshold(
-        sharpened, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9
-    )
 
 
 class TextDetectorApp:
@@ -75,12 +61,13 @@ class TextDetectorApp:
         panels.rowconfigure(1, weight=1)
 
         self.labels = []
+        self.debug_panel = DebugPanel(root)
+        self.debug_panel.pack(fill="x")
+
         for column, title in enumerate(("Eredeti", "Detektált")):
             ttk.Label(panels, text=title).grid(row=0, column=column)
-            label = tk.Label(panels, bg="#252525")
-            label.grid(row=1, column=column, sticky="nsew", padx=4, pady=4)
-            label.bind("<Configure>", self.redraw)
-            self.labels.append(label)
+            canvas = ZoomCanvas(panels)
+            self.labels.append(canvas)
 
         self.status = tk.StringVar(value="Nyiss meg egy képet vagy egy mappát.")
         ttk.Label(root, textvariable=self.status, padding=8).pack(fill="x")
@@ -188,7 +175,9 @@ class TextDetectorApp:
             if self.preprocessing.get():
                 mask = sharpen_and_mask(image_bgr)
                 image_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
-            result_bgr, characters, lines = detect_text(image_bgr)
+            result_bgr, characters, lines, debug_data = detect_text_debug(
+                image_bgr
+            )
             self.result = Image.fromarray(
                 cv2.cvtColor(result_bgr, cv2.COLOR_BGR2RGB)
             )

@@ -171,3 +171,7 @@ def detect_text(image):
         sum(map(len, lines)),
         len(lines)
     )
+
+
+def detect_text_debug():
+    return None
