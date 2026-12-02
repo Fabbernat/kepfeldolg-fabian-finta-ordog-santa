@@ -9,7 +9,7 @@ from PIL import Image, ImageOps
 from algorithm import detect_text_debug
 from zoom_canvas import ZoomCanvas
 from debug_panel import DebugPanel
-from preprocessing import sharpen_and_mask
+from preprocessing import estimate_deskew_angle, rotate_image, sharpen_and_mask
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}
 BASE_FOLDER = Path(__file__).resolve().parent
@@ -25,6 +25,8 @@ class TextDetectorApp:
         self.files = []
         self.index = 0
         self.rotations = {}
+        self.fine_rotations = {}
+        self.applied_angle = 0.0
         self.original = None
         self.result = None
         self.trace = None
@@ -43,6 +45,9 @@ class TextDetectorApp:
         self.show_help = tk.BooleanVar(master=root, value=False)
         ttk.Checkbutton(toolbar, text='Súgó', variable=self.show_help,
                         command=self.update_help_visibility).pack(side='left', padx=3)
+        self.auto_deskew = tk.BooleanVar(master=root, value=True)
+        ttk.Checkbutton(toolbar, text='Automatikus kiegyenesítés', variable=self.auto_deskew,
+                        command=self.refresh_processing).pack(side='left', padx=3)
         controls = ttk.Frame(root, padding=(8,0,8,6))
         controls.pack(fill='x')
         self.preprocessing = tk.BooleanVar(value=True)
@@ -61,6 +66,13 @@ class TextDetectorApp:
         ttk.Label(controls,textvariable=self.zoom_text,width=6,anchor='center').pack(side='left')
         ttk.Button(controls, text='+', width=3, command=lambda: self.set_view(self.zoom*1.25,self.center)).pack(side='left')
         ttk.Button(controls, text='Illesztés', command=lambda: self.set_view(1.0,(0.5,0.5))).pack(side='left', padx=3)
+        ttk.Label(controls, text='Finomforgatás').pack(side='left', padx=(10, 3))
+        ttk.Button(controls, text='−1°', width=4,
+                   command=lambda: self.adjust_rotation(-1)).pack(side='left')
+        ttk.Button(controls, text='+1°', width=4,
+                   command=lambda: self.adjust_rotation(1)).pack(side='left')
+        ttk.Button(controls, text='Visszaállítás',
+                   command=lambda: self.adjust_rotation(None)).pack(side='left', padx=3)
 
         panels = ttk.Frame(root)
         panels.pack(fill='both', expand=True)
@@ -156,13 +168,30 @@ class TextDetectorApp:
             self.rotations[path] = (self.rotations.get(path,0)+1)%4
             self.process()
 
+    def adjust_rotation(self, step):
+        if self.original is None:
+            return
+        path = self.files[self.index]
+        key = (path, self.rotations.get(path, 0))
+        if step is None:
+            self.fine_rotations.pop(key, None)
+        else:
+            self.fine_rotations[key] = max(-45.0, min(45.0, self.applied_angle + step))
+        self.process()
+
     def refresh_processing(self):
         if self.files:
             self.process()
 
+    def detect(self, image_bgr):
+        if self.preprocessing.get():
+            image_bgr = cv2.cvtColor(sharpen_and_mask(image_bgr), cv2.COLOR_GRAY2BGR)
+        return detect_text_debug(image_bgr)
+
     def process(self):
         path = self.files[self.index]
         self.original = self.result = self.trace = self.selected = None
+        self.applied_angle = 0.0
         self.debug_panel.set_trace(None)
         self.redraw()
         self.set_view(1.0,(0.5,0.5))
@@ -183,9 +212,23 @@ class TextDetectorApp:
         self.root.update_idletasks()
         try:
             image_bgr = cv2.cvtColor(np.array(self.original),cv2.COLOR_RGB2BGR)
-            if self.preprocessing.get():
-                image_bgr = cv2.cvtColor(sharpen_and_mask(image_bgr),cv2.COLOR_GRAY2BGR)
-            result_bgr,characters,lines,self.trace = detect_text_debug(image_bgr)
+            key = (path, self.rotations.get(path, 0))
+            manual_angle = self.fine_rotations.get(key)
+            if manual_angle is not None:
+                if manual_angle:
+                    image_bgr = rotate_image(image_bgr, manual_angle)
+                detection = self.detect(image_bgr)
+                self.applied_angle = manual_angle
+            else:
+                detection = self.detect(image_bgr)
+                angle = estimate_deskew_angle(image_bgr) if self.auto_deskew.get() else 0.0
+                if angle:
+                    corrected = self.detect(rotate_image(image_bgr, angle))
+                    if corrected[2] and corrected[1] >= detection[1]:
+                        detection = corrected
+                        self.applied_angle = angle
+            result_bgr, characters, lines, self.trace = detection
+            self.trace['deskew_angle'] = self.applied_angle
             self.result = Image.fromarray(cv2.cvtColor(result_bgr,cv2.COLOR_BGR2RGB))
         except Exception as error:
             self.trace = None
@@ -194,7 +237,9 @@ class TextDetectorApp:
             return
         self.debug_panel.set_trace(self.trace)
         self.redraw()
-        self.status.set(f'{self.index+1}/{len(self.files)} — {path.name} | Karakterjelöltek: {characters} | Sorjelöltek: {lines}')
+        angle_text = f' | Korrekció: {self.applied_angle:+.2f}°' if self.applied_angle else ''
+        self.status.set(f'{self.index+1}/{len(self.files)} — {path.name} | Karakterjelöltek: '
+                        f'{characters} | Sorjelöltek: {lines}{angle_text}')
 
     def redraw(self,event=None):
         self.canvases[0].set_image(self.original)

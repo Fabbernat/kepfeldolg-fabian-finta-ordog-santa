@@ -36,7 +36,8 @@ class DebugPanel(ttk.Frame):
             text = 'Kattints egy zöld, piros vagy lila keretre a detektálási indok megjelenítéséhez.\nZöld: karakterjelölt | Narancs: szövegsor | Piros: elutasított | Lila: csatolt felső jel.\nA részletes adatok a kiválasztott (sikertelenség esetén utolsó) próbálkozáshoz tartoznak.'
         else:
             state = {'accepted':'Elfogadott karakterjelölt','rejected':'Elutasított','mark':'Csatolt felső jel'}[record['status']]
-            text = f"#{ident} — {state}\n{record['reason']}\nEredeti kép koordinátái (x1, y1, x2, y2): {record['box']}\nSzélesség: {record['width']} px | Magasság: {record['height']} px | Terület: {record['area']} px² | Kitöltöttség: {record['fill']:.1%}\n"
+            image_label = 'Korrigált kép' if self.trace.get('deskew_angle') else 'Eredeti kép'
+            text = f"#{ident} — {state}\n{record['reason']}\n{image_label} koordinátái (x1, y1, x2, y2): {record['box']}\nSzélesség: {record['width']} px | Magasság: {record['height']} px | Terület: {record['area']} px² | Kitöltöttség: {record['fill']:.1%}\n"
             if self.trace['rotation']:
                 text += 'A méretfeltételek a 90°-kal elforgatott detektálási nézetben értendők.\n'
             if 'final_box' in record:
