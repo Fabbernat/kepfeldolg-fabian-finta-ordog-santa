@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from algorithm import detect_text_debug
+from annotations import AnnotationSession, BOX_COLORS
 from zoom_canvas import ZoomCanvas
 from debug_panel import DebugPanel
 from preprocessing import estimate_deskew_angle, rotate_image, sharpen_and_mask
@@ -31,6 +32,9 @@ class TextDetectorApp:
         self.result = None
         self.trace = None
         self.selected = None
+        self.annotation_sessions = {}
+        self.annotation_session = None
+        self.edit_tool = None
         self.zoom = 1.0
         self.center = (0.5, 0.5)
 
@@ -40,8 +44,10 @@ class TextDetectorApp:
         toolbar.pack(fill='x')
         for title, action in [('Kép megnyitása', self.open_image), ('Mappa megnyitása', self.open_folder),
                               ('Előző', lambda: self.navigate(-1)), ('Következő', lambda: self.navigate(1)),
-                              ('Forgatás', self.rotate), ('Mentés', self.save)]:
+                              ('Forgatás', self.rotate)]:
             ttk.Button(toolbar, text=title, command=action).pack(side='left', padx=3)
+        self.save_button = ttk.Button(toolbar, text='Mentés', command=self.save)
+        self.save_button.pack(side='left', padx=3)
         self.show_help = tk.BooleanVar(master=root, value=False)
         ttk.Checkbutton(toolbar, text='Súgó', variable=self.show_help,
                         command=self.update_help_visibility).pack(side='left', padx=3)
@@ -80,10 +86,26 @@ class TextDetectorApp:
         panels.columnconfigure(1, weight=1, uniform='pictures')
         panels.rowconfigure(1, weight=1)
         self.canvases = []
-        for column, title in enumerate(('Eredeti','Detektált / feldolgozási lépés')):
-            ttk.Label(panels, text=title).grid(row=0,column=column)
+        ttk.Label(panels, text='Eredeti').grid(row=0, column=0)
+        result_header = ttk.Frame(panels, padding=(4, 0))
+        result_header.grid(row=0, column=1, sticky='ew')
+        ttk.Label(result_header, text='Detektált / feldolgozási lépés').pack(side='left')
+        drawing_tools = ttk.Frame(result_header)
+        drawing_tools.pack(side='right')
+        self.tool_buttons = {}
+        for tool, title, width in [('pencil', '✎', 3), ('eraser', 'Radír', 5)]:
+            button = ttk.Checkbutton(drawing_tools, text=title, width=width, style='Toolbutton',
+                                     command=lambda tool=tool: self.select_tool(tool))
+            button.pack(side='left')
+            self.tool_buttons[tool] = button
+        self.undo_button = ttk.Button(drawing_tools, text='↶', width=3, command=self.undo_annotation)
+        self.undo_button.pack(side='left')
+        self.redo_button = ttk.Button(drawing_tools, text='↷', width=3, command=self.redo_annotation)
+        self.redo_button.pack(side='left')
+        for column in range(2):
             canvas = ZoomCanvas(panels, on_view=self.set_view,
-                                on_select=self.select_component if column else None)
+                                on_select=self.select_overlay if column else None,
+                                on_draw=self.add_annotation if column else None)
             canvas.grid(row=1,column=column,sticky='nsew',padx=4,pady=4)
             self.canvases.append(canvas)
         self.debug_panel = DebugPanel(root)
@@ -92,12 +114,19 @@ class TextDetectorApp:
         ttk.Label(root, textvariable=self.status, padding=6).pack(fill='x')
         self.help_label = ttk.Label(
             root, text='Görgő: nagyítás | Húzás: mozgatás | Kattintás: komponens | '
-                       'Nyilak: lapozás | R: forgatás | Ctrl+S: mentés')
+                       'Nyilak: lapozás | R: forgatás | Ctrl+S: mentés | '
+                       '✎: keret rajzolása | Radír: kattintással töröl | Ctrl+Z / Ctrl+Y: vissza / újra')
         root.bind('<Left>',lambda e:self.navigate(-1))
         root.bind('<Right>',lambda e:self.navigate(1))
         root.bind('<r>',lambda e:self.rotate())
         root.bind('<R>',lambda e:self.rotate())
         root.bind('<Control-s>',lambda e:self.save())
+        root.bind('<Control-z>', self.undo_annotation)
+        root.bind('<Control-Z>', self.undo_annotation)
+        root.bind('<Control-y>', self.redo_annotation)
+        root.bind('<Control-Y>', self.redo_annotation)
+        root.bind('<Control-Shift-Z>', self.redo_annotation)
+        root.bind('<Delete>', self.delete_annotation)
         root.bind('<Escape>',lambda e:root.destroy())
         root.after_idle(lambda: self.load_folder(SAMPLE_FOLDER))
 
@@ -114,12 +143,78 @@ class TextDetectorApp:
         for canvas in self.canvases:
             canvas.set_view(self.zoom,center)
 
-    def select_component(self, ident):
-        self.selected = ident
-        self.debug_panel.show(ident)
-        for canvas in self.canvases:
-            canvas.selected = ident
-            canvas.redraw()
+    def start_annotation_session(self):
+        path = self.files[self.index]
+        # Boxes stay in the coordinate system of the view where they were drawn.
+        key = (path.resolve(), self.rotations.get(path, 0), self.applied_angle, self.result.size)
+        if key not in self.annotation_sessions:
+            self.annotation_sessions[key] = AnnotationSession(self.trace)
+        self.annotation_session = self.annotation_sessions[key]
+
+    def select_tool(self, tool):
+        self.edit_tool = None if self.edit_tool == tool else tool
+        self.update_canvas_tool()
+        self.update_drawing_buttons()
+
+    def update_canvas_tool(self):
+        color = BOX_COLORS['character'] if self.edit_tool == 'pencil' else None
+        self.canvases[1].set_edit_tool(color=color, erasing=self.edit_tool == 'eraser')
+
+    def update_drawing_buttons(self):
+        session = self.annotation_session
+        for tool, button in self.tool_buttons.items():
+            button.state(['!alternate', 'selected' if tool == self.edit_tool else '!selected',
+                          '!disabled' if session else 'disabled'])
+        self.undo_button.configure(state='normal' if session and session.history else 'disabled')
+        self.redo_button.configure(state='normal' if session and session.redo_history else 'disabled')
+
+    def select_overlay(self, hits):
+        if self.edit_tool == 'eraser':
+            self.selected = next((hit for hit in hits if hit[0] == 'box'), None)
+            if self.delete_annotation():
+                return
+        else:
+            self.selected = hits[0] if hits else None
+        component_id = None
+        if self.selected is not None:
+            category, ident = self.selected
+            component_id = self.annotation_session.component_ids.get(ident) if category == 'box' else ident
+        self.debug_panel.show(component_id)
+        canvas = self.canvases[1]
+        canvas.selected = self.selected
+        canvas.redraw()
+
+    def add_annotation(self, box):
+        x1, y1, x2, y2 = box
+        if self.annotation_session and x1 < x2 and y1 < y2:
+            self.annotation_session.add('character', box)
+            self.finish_box_edit()
+
+    def delete_annotation(self, event=None):
+        session = self.annotation_session
+        if session and self.selected and self.selected[0] == 'box':
+            session.remove(self.selected[1])
+            self.finish_box_edit()
+            return 'break'
+
+    def undo_annotation(self, event=None):
+        session = self.annotation_session
+        if session and session.history:
+            session.undo()
+            self.finish_box_edit()
+            return 'break'
+
+    def redo_annotation(self, event=None):
+        session = self.annotation_session
+        if session and session.redo_history:
+            session.redo()
+            self.finish_box_edit()
+            return 'break'
+
+    def finish_box_edit(self):
+        self.selected = None
+        self.debug_panel.show(None)
+        self.redraw()
 
     def open_image(self):
         filename = filedialog.askopenfilename(parent=self.root,title='Kép kiválasztása',
@@ -191,6 +286,8 @@ class TextDetectorApp:
     def process(self):
         path = self.files[self.index]
         self.original = self.result = self.trace = self.selected = None
+        self.annotation_session = None
+        self.update_canvas_tool()
         self.applied_angle = 0.0
         self.debug_panel.set_trace(None)
         self.redraw()
@@ -236,6 +333,7 @@ class TextDetectorApp:
             messagebox.showerror('Detektálási hiba',str(error))
             return
         self.debug_panel.set_trace(self.trace)
+        self.start_annotation_session()
         self.redraw()
         angle_text = f' | Korrekció: {self.applied_angle:+.2f}°' if self.applied_angle else ''
         self.status.set(f'{self.index+1}/{len(self.files)} — {path.name} | Karakterjelöltek: '
@@ -243,6 +341,7 @@ class TextDetectorApp:
 
     def redraw(self,event=None):
         self.canvases[0].set_image(self.original)
+        self.update_drawing_buttons()
         trace = self.trace
         if trace is None:
             self.canvases[1].set_image(None)
@@ -254,23 +353,34 @@ class TextDetectorApp:
         if pixels is None:
             pixels = np.zeros_like(trace['base'])
         picture = Image.fromarray(pixels).convert('RGB')
-        overlays = [(b,'#ffA500',2,(),None) for b in trace['line_boxes']]
+        overlays = []
         if self.rejected.get():
             for i,record in trace['components'].items():
                 if record['status'] == 'rejected':
-                    overlays.append((record['box'],'#ef4444',1,(3,2),i))
+                    overlays.append((record['box'],'#ef4444',1,(3,2),('component', i)))
                 elif record['status'] == 'mark':
-                    overlays.append((record['box'],'#c084fc',1,(3,2),i))
-        overlays.extend((b,'#00ff00',1,(),i) for i,b in trace['character_boxes'])
-        for canvas in self.canvases:
-            canvas.selected = self.selected
-        self.canvases[1].set_image(picture,overlays)
+                    overlays.append((record['box'],'#c084fc',1,(3,2),('component', i)))
+        overlays.extend((box, BOX_COLORS[kind], 2 if kind == 'line' else 1, (), ('box', ident))
+                        for ident, (kind, box) in self.annotation_session.boxes.items())
+        canvas = self.canvases[1]
+        canvas.selected = self.selected
+        canvas.set_image(picture, overlays)
 
     def save(self):
         if self.result is None:
             messagebox.showinfo('Mentés','Előbb dolgozz fel egy képet.')
             return
         source = self.files[self.index]
+        if self.annotation_session is not None and self.annotation_session.history:
+            try:
+                output = self.annotation_session.save(
+                    RESULTS_FOLDER, source.name, Image.fromarray(self.trace['base']).convert('RGB'),
+                    self.rotations.get(source, 0), self.applied_angle)
+            except Exception as error:
+                messagebox.showerror('Mentési hiba', str(error), parent=self.root)
+            else:
+                self.status.set(f'Elmentve — {output.name} és {output.with_suffix(".json").name}')
+            return
         output = RESULTS_FOLDER / f'{source.name}_detektalt.png'
         try:
             RESULTS_FOLDER.mkdir(parents=True,exist_ok=True)

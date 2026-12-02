@@ -1,13 +1,15 @@
+from math import ceil, floor
 import tkinter as tk
 from PIL import Image, ImageTk
 
 
 class ZoomCanvas(tk.Canvas):
     """Image viewport with fixed screen-pixel overlays."""
-    def __init__(self, parent, on_view=None, on_select=None):
+    def __init__(self, parent, on_view=None, on_select=None, on_draw=None):
         super().__init__(parent, bg='#252525', highlightthickness=0, width=320, height=240)
         self.on_view = on_view
         self.on_select = on_select
+        self.on_draw = on_draw
         self.picture = None
         self.photo = None
         self.overlays = []
@@ -15,6 +17,8 @@ class ZoomCanvas(tk.Canvas):
         self.center = (0.5, 0.5)
         self.selected = None
         self.drag = None
+        self.draw_color = None
+        self.draw_start = None
         self.bind('<Configure>', lambda event: self.redraw())
         self.bind('<MouseWheel>', lambda e: self.wheel(e, 1 if e.delta > 0 else -1))
         self.bind('<Button-4>', lambda e: self.wheel(e, 1))
@@ -31,6 +35,13 @@ class ZoomCanvas(tk.Canvas):
     def set_view(self, zoom, center):
         self.zoom, self.center = zoom, center
         self.redraw()
+
+    def set_edit_tool(self, color=None, erasing=False):
+        self.draw_color = color
+        self.draw_start = None
+        self.drag = None
+        self.delete('draw_preview')
+        self.configure(cursor='crosshair' if color or erasing else '')
 
     def geometry_for_image(self):
         w, h = self.picture.size
@@ -87,9 +98,38 @@ class ZoomCanvas(tk.Canvas):
         self.change_view(zoom,center)
 
     def press(self, event):
+        self.focus_set()
+        if self.draw_color:
+            self.draw_start = None
+            if self.picture is not None:
+                x, y = self.image_point(event)
+                width, height = self.picture.size
+                if 0 <= x < width and 0 <= y < height:
+                    self.draw_start = (x, y)
+            return
         self.drag = (event.x,event.y,self.center)
 
+    def image_point(self, event):
+        scale, ox, oy = self.geometry_for_image()
+        return (event.x - ox) / scale, (event.y - oy) / scale
+
+    def drawn_box(self, event):
+        start_x, start_y = self.draw_start
+        end_x, end_y = self.image_point(event)
+        width, height = self.picture.size
+        return (max(0, floor(min(start_x, end_x))), max(0, floor(min(start_y, end_y))),
+                min(width, ceil(max(start_x, end_x))), min(height, ceil(max(start_y, end_y))))
+
     def move(self, event):
+        if self.draw_color:
+            if self.picture is not None and self.draw_start is not None:
+                x1, y1, x2, y2 = self.drawn_box(event)
+                scale, ox, oy = self.geometry_for_image()
+                self.delete('draw_preview')
+                self.create_rectangle(ox+x1*scale, oy+y1*scale, ox+x2*scale, oy+y2*scale,
+                                      outline=self.draw_color, width=2, dash=(3, 2),
+                                      tags='draw_preview')
+            return
         if self.picture is None or self.drag is None:
             return
         x,y,center = self.drag
@@ -100,18 +140,28 @@ class ZoomCanvas(tk.Canvas):
         self.change_view(self.zoom,(center[0]-(event.x-x)/(w*scale),center[1]-(event.y-y)/(h*scale)))
 
     def release(self, event):
+        if self.draw_color:
+            if self.picture is not None and self.draw_start is not None:
+                x, y = self.image_point(event)
+                start_x, start_y = self.draw_start
+                scale, _, _ = self.geometry_for_image()
+                box = self.drawn_box(event)
+                self.draw_start = None
+                self.delete('draw_preview')
+                if (abs(x - start_x) + abs(y - start_y)) * scale >= 4 and self.on_draw:
+                    self.on_draw(box)
+            return
         drag,self.drag = self.drag,None
         if self.picture is None or drag is None or not self.on_select:
             return
         if abs(event.x-drag[0])+abs(event.y-drag[1])>=4:
             return
-        scale,ox,oy = self.geometry_for_image()
-        x,y = (event.x-ox)/scale,(event.y-oy)/scale
+        x,y = self.image_point(event)
         hits = []
         for box,_,_,_,ident in self.overlays:
             if ident is None:
                 continue
             x1,y1,x2,y2 = box
-            if x1<=x<=x2 and y1<=y<=y2:
+            if x1 <= x < x2 and y1 <= y < y2:
                 hits.append(((x2-x1)*(y2-y1),ident))
-        self.on_select(min(hits)[1] if hits else None)
+        self.on_select([ident for _, ident in sorted(hits)])
