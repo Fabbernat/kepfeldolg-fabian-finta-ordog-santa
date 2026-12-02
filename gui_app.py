@@ -13,9 +13,11 @@ from preprocessing import sharpen_and_mask
 
 IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}
 BASE_FOLDER = Path(__file__).resolve().parent
-
 RESULTS_FOLDER = BASE_FOLDER / 'results'
-SAMPLE_FOLDER = BASE_FOLDER / 'sample_images'
+SAMPLE_FOLDER = BASE_FOLDER / 'sample-images'
+if not SAMPLE_FOLDER.is_dir() and (BASE_FOLDER / 'sample_images').is_dir():
+    SAMPLE_FOLDER = BASE_FOLDER / 'sample_images'
+
 
 class TextDetectorApp:
     def __init__(self, root):
@@ -80,6 +82,7 @@ class TextDetectorApp:
         root.bind('<R>',lambda e:self.rotate())
         root.bind('<Control-s>',lambda e:self.save())
         root.bind('<Escape>',lambda e:root.destroy())
+        root.after_idle(lambda: self.load_folder(SAMPLE_FOLDER))
 
     def set_view(self, zoom, center):
         self.zoom = max(0.25,min(8.0,zoom))
@@ -104,19 +107,31 @@ class TextDetectorApp:
             self.process()
 
     def open_folder(self):
-        folder = filedialog.askdirectory(parent=self.root)
-        if not folder:
-            return
+        folder = filedialog.askdirectory(
+            parent=self.root,
+            title='Mappa kiválasztása',
+            initialdir=str(SAMPLE_FOLDER if SAMPLE_FOLDER.is_dir() else BASE_FOLDER),
+            mustexist=True,
+        )
+        if folder:
+            self.load_folder(folder)
+
+    def load_folder(self, folder):
         try:
-            files = sorted((p for p in Path(folder).iterdir() if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS),
-                           key=lambda p:(p.name.casefold(),p.name))
-        except OSError as error:
-            messagebox.showerror('Mappamegnyitási hiba',str(error))
+            folder = Path(folder).expanduser().resolve()
+            files = sorted(
+                (p for p in folder.iterdir()
+                 if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS),
+                key=lambda p: (p.name.casefold(), p.name),
+            )
+        except (OSError, RuntimeError) as error:
+            messagebox.showerror('Mappamegnyitási hiba', f'{folder}\n\n{error}', parent=self.root)
             return
         if not files:
-            messagebox.showinfo('Üres mappa','Nincs támogatott kép a mappában.')
+            messagebox.showinfo('Üres mappa', f'Nincs támogatott kép ebben a mappában:\n{folder}', parent=self.root)
             return
-        self.files,self.index = files,0
+        self.files = files
+        self.index = 0
         self.process()
 
     def navigate(self,step):
