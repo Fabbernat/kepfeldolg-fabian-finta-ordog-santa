@@ -186,54 +186,15 @@ class TextDetectorApp:
                 np.array(self.original), cv2.COLOR_RGB2BGR
             )
 
-            if self.preprocessing.get():
-                mask = sharpen_and_mask(image_bgr)
-                image_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
-            result_bgr, characters, lines = detect_text(image_bgr)
-            self.result = Image.fromarray(
-                cv2.cvtColor(result_bgr, cv2.COLOR_BGR2RGB)
-            )
+            image_bgr_copy = image_bgr[:]
 
-            # NEW STUFF
-            origrgb = np.array(self.original);
-
-            gray = cv2.cvtColor(np.array(self.original), cv2.COLOR_RGB2GRAY)
-            thresh = cv2.adaptiveThreshold(gray, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9)
-            cont, hier = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_NONE)
-            rgbth = cv2.cvtColor(thresh, cv2.COLOR_GRAY2RGB)
-
-            for cnt in cont:
-                approx = cv2.approxPolyDP(cnt,0.02*cv2.arcLength(cnt,True),True)
-                if len(approx) == 4:
-                    cv2.drawContours(rgbth, [cnt], -1, (255, 0, 0), 3, lineType = -1)
-
-            bilat = cv2.bilateralFilter(gray, 5, 175, 175)
-
-            kernel = np.ones((5,5),np.uint8)
-            dilate = cv2.dilate(origrgb, kernel, iterations = 6)
-            thresh = cv2.adaptiveThreshold(cv2.cvtColor(dilate, cv2.COLOR_RGB2GRAY), 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9)
-            rgbth = cv2.cvtColor(thresh, cv2.COLOR_GRAY2RGB)
-
-            canny = cv2.Canny(gray, 75, 200)
-            cont, hier = cv2.findContours(thresh, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-
-            col = cv2.cvtColor(canny, cv2.COLOR_GRAY2RGB)
-            cont = sorted(cont, key=cv2.contourArea, reverse=True)
-
-            for cnt in [cont[0]]:
-                approx = cv2.approxPolyDP(cnt,0.01*cv2.arcLength(cnt,True),True)
-                if len(approx) == 4:
-                    cv2.drawContours(rgbth, [cnt], -1, (255, 0, 0), 3)
-
-
-            # WORKING
-            gray = cv2.cvtColor(origrgb, cv2.COLOR_RGB2GRAY)
+            gray = cv2.cvtColor(image_bgr, cv2.COLOR_BGR2GRAY)
             med = cv2.medianBlur(gray, 5)
 
             kernel = np.array([[0, -1, 0], [-1, 5, -1], [0, -1, 0]])
             sharp = cv2.filter2D(med, -1, kernel)
-            #adapt = cv2.adaptiveThreshold(sharp, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9)
-            ret, adapt = cv2.threshold(sharp, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
+            # adapt = cv2.adaptiveThreshold(sharp, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9)
+            ret, adapt = cv2.threshold(sharp, 128, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU) # Not the best
 
             kernel = np.ones((3,3),np.uint8)
             morph = cv2.dilate(adapt, kernel)
@@ -246,30 +207,36 @@ class TextDetectorApp:
 
             cont, hier = cv2.findContours(morph, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
             cont = sorted(cont, key=cv2.contourArea, reverse=True)
-            contnew = [cv2.approxPolyDP(cnt, 0.01 * cv2.arcLength(cnt, True), True) for cnt in cont if len(cv2.approxPolyDP(cnt, 0.01 * cv2.arcLength(cnt, True), True)) == 4]
+            contnew = [cv2.approxPolyDP(cnt, 0.1 * cv2.arcLength(cnt, True), True) for cnt in cont if len(cv2.approxPolyDP(cnt, 0.1 * cv2.arcLength(cnt, True), True)) == 4]
 
-            if len(contnew) > 0:
+            if len(contnew) > 0 and cv2.contourArea(contnew[0]) > 1000:
                 maxcont = contnew[0];
 
-                cv2.drawContours(morphcol, [ maxcont ], -1, (255, 0, 0), 3)
+                cv2.drawContours(image_bgr_copy, [ maxcont ], -1, (255, 0, 0), 3)
                 for i in range(int(len(maxcont.ravel()) / 2)):
-                    cv2.circle(morphcol, (maxcont.ravel()[i * 2], maxcont.ravel()[i * 2 + 1]), 6, (0, 255, 0), thickness = -1)
+                    cv2.circle(image_bgr_copy, (maxcont.ravel()[i * 2], maxcont.ravel()[i * 2 + 1]), 6, (0, 255, 0), thickness = -1)
 
                 x, y, w, h = minRect = cv2.boundingRect(maxcont)
-                cv2.rectangle(morphcol, (x, y), (x + w, y + h), (0, 0, 255), 3)
+                cv2.rectangle(image_bgr_copy, (x, y), (x + w, y + h), (0, 0, 255), 3)
 
-                dstPoints = np.float32([(x, y), (x + w, y), (x, y + h), (x + w, y + h)])
-                srcPoints = np.float32([maxcont[0][0], maxcont[3][0], maxcont[1][0], maxcont[2][0]])
+                srcPoints = np.float32([maxcont[0][0] - (x, y), maxcont[3][0] - (x, y), maxcont[1][0] - (x, y), maxcont[2][0] - (x, y)])
+                dstPoints = np.float32([(0, 0), (w, 0), (0, h), (w,  h)])
 
                 pmat = cv2.getPerspectiveTransform(srcPoints, dstPoints)
-                corrected = cv2.warpPerspective(origrgb, pmat, morphcol.shape[:2], flags = cv2.INTER_LINEAR)
-                # morphcol = corrected
+                sub = image_bgr[y : y + h, x : x + w]
 
-            # WORKING
+                w, h = sub.shape[:2];
+                corrected = cv2.warpPerspective(sub, pmat, (h, w), flags = cv2.INTER_LINEAR)
+                image_bgr = corrected
+                self.original = Image.fromarray(cv2.cvtColor(image_bgr_copy, cv2.COLOR_BGR2RGB))
 
-            self.result = Image.fromarray(morphcol)
-
-            # NEW STUFF
+            if self.preprocessing.get():
+                mask = sharpen_and_mask(image_bgr)
+                image_bgr = cv2.cvtColor(mask, cv2.COLOR_GRAY2BGR)
+            result_bgr, characters, lines = detect_text(image_bgr)
+            self.result = Image.fromarray(
+                cv2.cvtColor(result_bgr, cv2.COLOR_BGR2RGB)
+            )
         except Exception as error:
             self.status.set("A kép megnyílt, de a detektálás sikertelen.")
             messagebox.showerror("Detektálási hiba", str(error))
