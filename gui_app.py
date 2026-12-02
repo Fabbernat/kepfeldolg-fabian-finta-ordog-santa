@@ -30,6 +30,17 @@ def sharpen_and_mask(image_bgr):
         sharpened, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 41, 9
     )
 
+def closestPoint(point, pointList):
+    minDist = None
+    min = pointList[0]
+
+    for other in pointList:
+       dist = np.linalg.norm(point - other)
+       if minDist is None or dist < minDist:
+           min = other
+           minDist = dist
+
+    return min
 
 class TextDetectorApp:
     def __init__(self, root):
@@ -219,7 +230,15 @@ class TextDetectorApp:
                 x, y, w, h = minRect = cv2.boundingRect(maxcont)
                 cv2.rectangle(image_bgr_copy, (x, y), (x + w, y + h), (0, 0, 255), 3)
 
-                srcPoints = np.float32([maxcont[0][0] - (x, y), maxcont[3][0] - (x, y), maxcont[1][0] - (x, y), maxcont[2][0] - (x, y)])
+                unorderedSrcPoints = [maxcont[0][0] - (x, y), maxcont[3][0] - (x, y), maxcont[1][0] - (x, y), maxcont[2][0] - (x, y)]
+                srcPointsList = [
+                    closestPoint((0, 0), unorderedSrcPoints),
+                    closestPoint((w, 0), unorderedSrcPoints),
+                    closestPoint((0, h), unorderedSrcPoints),
+                    closestPoint((w, h), unorderedSrcPoints)
+                ]
+
+                srcPoints = np.float32(srcPointsList)
                 dstPoints = np.float32([(0, 0), (w, 0), (0, h), (w,  h)])
 
                 pmat = cv2.getPerspectiveTransform(srcPoints, dstPoints)
