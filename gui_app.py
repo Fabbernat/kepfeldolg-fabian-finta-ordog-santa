@@ -40,6 +40,9 @@ class TextDetectorApp:
                               ('Előző', lambda: self.navigate(-1)), ('Következő', lambda: self.navigate(1)),
                               ('Forgatás', self.rotate), ('Mentés', self.save)]:
             ttk.Button(toolbar, text=title, command=action).pack(side='left', padx=3)
+        self.show_help = tk.BooleanVar(master=root, value=False)
+        ttk.Checkbutton(toolbar, text='Súgó', variable=self.show_help,
+                        command=self.update_help_visibility).pack(side='left', padx=3)
         controls = ttk.Frame(root, padding=(8,0,8,6))
         controls.pack(fill='x')
         self.preprocessing = tk.BooleanVar(value=True)
@@ -74,8 +77,10 @@ class TextDetectorApp:
         self.debug_panel = DebugPanel(root)
         self.debug_panel.pack(fill='x')
         self.status = tk.StringVar(value='Nyiss meg egy képet vagy egy mappát.')
-        ttk.Label(root,textvariable=self.status,padding=6).pack(fill='x')
-        ttk.Label(root,text='Görgő: nagyítás | Húzás: mozgatás | Kattintás: komponens | Nyilak: lapozás | R: forgatás | Ctrl+S: mentés').pack(fill='x')
+        ttk.Label(root, textvariable=self.status, padding=6).pack(fill='x')
+        self.help_label = ttk.Label(
+            root, text='Görgő: nagyítás | Húzás: mozgatás | Kattintás: komponens | '
+                       'Nyilak: lapozás | R: forgatás | Ctrl+S: mentés')
         root.bind('<Left>',lambda e:self.navigate(-1))
         root.bind('<Right>',lambda e:self.navigate(1))
         root.bind('<r>',lambda e:self.rotate())
@@ -83,6 +88,12 @@ class TextDetectorApp:
         root.bind('<Control-s>',lambda e:self.save())
         root.bind('<Escape>',lambda e:root.destroy())
         root.after_idle(lambda: self.load_folder(SAMPLE_FOLDER))
+
+    def update_help_visibility(self):
+        if self.show_help.get():
+            self.help_label.pack(fill='x')
+        else:
+            self.help_label.pack_forget()
 
     def set_view(self, zoom, center):
         self.zoom = max(0.25,min(8.0,zoom))
