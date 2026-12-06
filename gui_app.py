@@ -58,6 +58,14 @@ class TextDetectorApp:
                         command=self.refresh_processing).pack(side='left', padx=3)
         ttk.Button(toolbar, text='Kiértékelés',
                    command=lambda: show_evaluation_window(self.root)).pack(side='left', padx=3)
+        samples = ttk.Frame(root, padding=(8, 0, 8, 6))
+        samples.pack(fill='x')
+        ttk.Label(samples, text='Mintaképek').pack(side='left', padx=3)
+        for title, category in [('Macskás', 'no_text'), ('Easy', 'easy'), ('Hard', 'hard')]:
+            ttk.Button(samples, text=title,
+                       command=lambda category=category: self.load_folder(
+                           SAMPLE_FOLDER, start_category=category)).pack(side='left', padx=3)
+
         controls = ttk.Frame(root, padding=(8,0,8,6))
         controls.pack(fill='x')
         self.preprocessing = tk.BooleanVar(value=True)
@@ -249,7 +257,7 @@ class TextDetectorApp:
         if folder:
             self.load_folder(folder)
 
-    def load_folder(self, folder):
+    def load_folder(self, folder, *, start_category=None):
         try:
             folder = Path(folder).expanduser().resolve()
             files = list_images(folder, include_categories=folder == SAMPLE_FOLDER.resolve())
@@ -259,8 +267,18 @@ class TextDetectorApp:
         if not files:
             messagebox.showinfo('Üres mappa', f'Nincs támogatott kép ebben a mappában:\n{folder}', parent=self.root)
             return
+        start_index = 0
+        if start_category is not None:
+            category_folder = folder / start_category
+            start_index = next((index for index, path in enumerate(files)
+                                if path.parent == category_folder), None)
+            if start_index is None:
+                messagebox.showinfo('Üres mintacsoport',
+                                    f'Nincs támogatott kép ebben a mappában:\n{category_folder}',
+                                    parent=self.root)
+                return
         self.files = files
-        self.index = 0
+        self.index = start_index
         self.process()
 
     def navigate(self,step):
