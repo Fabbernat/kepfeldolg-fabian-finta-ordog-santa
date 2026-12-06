@@ -2,7 +2,27 @@ import cv2
 import numpy as np
 
 from algorithm import detect_text
-from config import IMAGE_EXTENSIONS, RESULTS_FOLDER
+from config import (
+    IMAGE_EXTENSIONS, IMAGE_FOLDER, RESULTS_FOLDER,
+    SAMPLE_CATEGORY_ORDER, SAMPLE_IMAGE_ORDER,
+)
+
+
+def list_images(folder, *, include_categories=False):
+    folders = [folder]
+    if include_categories:
+        folders.extend(folder / category for category in SAMPLE_CATEGORY_ORDER
+                       if (folder / category).is_dir())
+    files = [
+        path
+        for directory in folders
+        for path in sorted(directory.iterdir(), key=lambda p: (p.name.casefold(), p.name))
+        if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+    ]
+    if include_categories and SAMPLE_IMAGE_ORDER:
+        priority = {name.casefold(): index for index, name in enumerate(SAMPLE_IMAGE_ORDER)}
+        files.sort(key=lambda path: priority.get(path.name.casefold(), len(priority)))
+    return files
 
 
 def select_images(folder, mode, start, count):
@@ -16,14 +36,7 @@ def select_images(folder, mode, start, count):
             "A darabszám és a kezdősorszám legalább 1 legyen!"
         )
 
-    files = sorted(
-        (
-            p for p in folder.iterdir()
-            if p.is_file()
-            and p.suffix.lower() in IMAGE_EXTENSIONS
-        ),
-        key=lambda p: (p.name.casefold(), p.name)
-    )
+    files = list_images(folder, include_categories=folder.resolve() == IMAGE_FOLDER.resolve())
 
     if mode == "range":
         return files[start - 1:start - 1 + count]

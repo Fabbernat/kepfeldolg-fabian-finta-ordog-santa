@@ -7,20 +7,14 @@ import numpy as np
 from PIL import Image, ImageOps
 
 from evaluation import show_evaluation_window
-
-evaluation_button = ttk.Button(
-    text="Kiértékelés",
-    command=lambda: show_evaluation_window(root)
-)
-evaluation_button.pack(pady=10)
-
 from algorithm import detect_text_debug
 from annotations import AnnotationSession, BOX_COLORS
 from zoom_canvas import ZoomCanvas
 from debug_panel import DebugPanel
+from config import IMAGE_EXTENSIONS
+from image_io import list_images
 from preprocessing import estimate_deskew_angle, rotate_image, sharpen_and_mask
 
-IMAGE_EXTENSIONS = {'.png', '.jpg', '.jpeg', '.bmp', '.tif', '.tiff', '.webp'}
 BASE_FOLDER = Path(__file__).resolve().parent
 RESULTS_FOLDER = BASE_FOLDER / 'results'
 SAMPLE_FOLDER = BASE_FOLDER / 'sample-images'
@@ -62,6 +56,8 @@ class TextDetectorApp:
         self.auto_deskew = tk.BooleanVar(master=root, value=True)
         ttk.Checkbutton(toolbar, text='Automatikus kiegyenesítés', variable=self.auto_deskew,
                         command=self.refresh_processing).pack(side='left', padx=3)
+        ttk.Button(toolbar, text='Kiértékelés',
+                   command=lambda: show_evaluation_window(self.root)).pack(side='left', padx=3)
         controls = ttk.Frame(root, padding=(8,0,8,6))
         controls.pack(fill='x')
         self.preprocessing = tk.BooleanVar(value=True)
@@ -76,7 +72,7 @@ class TextDetectorApp:
         stage.pack(side='left', padx=3)
         stage.bind('<<ComboboxSelected>>', self.redraw)
         ttk.Button(controls, text='−', width=3, command=lambda: self.set_view(self.zoom/1.25,self.center)).pack(side='left')
-        self.zoom_text = tk.StringVar(value='100%')
+        self.zoom_text = tk.StringVar(master=root, value='100%')
         ttk.Label(controls,textvariable=self.zoom_text,width=6,anchor='center').pack(side='left')
         ttk.Button(controls, text='+', width=3, command=lambda: self.set_view(self.zoom*1.25,self.center)).pack(side='left')
         ttk.Button(controls, text='Illesztés', command=lambda: self.set_view(1.0,(0.5,0.5))).pack(side='left', padx=3)
@@ -88,7 +84,15 @@ class TextDetectorApp:
         ttk.Button(controls, text='Visszaállítás',
                    command=lambda: self.adjust_rotation(None)).pack(side='left', padx=3)
 
-        panels = ttk.Frame(root)
+        self.help_label = ttk.Label(
+            root, padding=(8, 4),
+            text='Görgő: nagyítás | Húzás: mozgatás | Kattintás: komponens | '
+                 'Nyilak: lapozás | R: forgatás | Ctrl+S: mentés | '
+                 '✎: keret rajzolása | Radír: kattintással töröl | Ctrl+Z / Ctrl+Y: vissza / újra | '
+                 'H: súgó')
+        self.help_label.bind('<Configure>', lambda event: self.help_label.configure(
+            wraplength=max(1, event.width - 16)))
+        self.panels = panels = ttk.Frame(root)
         panels.pack(fill='both', expand=True)
         panels.columnconfigure(0, weight=1, uniform='pictures')
         panels.columnconfigure(1, weight=1, uniform='pictures')
@@ -120,14 +124,12 @@ class TextDetectorApp:
         self.debug_panel.pack(fill='x')
         self.status = tk.StringVar(value='Nyiss meg egy képet vagy egy mappát.')
         ttk.Label(root, textvariable=self.status, padding=6).pack(fill='x')
-        self.help_label = ttk.Label(
-            root, text='Görgő: nagyítás | Húzás: mozgatás | Kattintás: komponens | '
-                       'Nyilak: lapozás | R: forgatás | Ctrl+S: mentés | '
-                       '✎: keret rajzolása | Radír: kattintással töröl | Ctrl+Z / Ctrl+Y: vissza / újra')
         root.bind('<Left>',lambda e:self.navigate(-1))
         root.bind('<Right>',lambda e:self.navigate(1))
         root.bind('<r>',lambda e:self.rotate())
         root.bind('<R>',lambda e:self.rotate())
+        root.bind('<h>', self.toggle_help)
+        root.bind('<H>', self.toggle_help)
         root.bind('<Control-s>',lambda e:self.save())
         root.bind('<Control-z>', self.undo_annotation)
         root.bind('<Control-Z>', self.undo_annotation)
@@ -138,9 +140,14 @@ class TextDetectorApp:
         root.bind('<Escape>',lambda e:root.destroy())
         root.after_idle(lambda: self.load_folder(SAMPLE_FOLDER))
 
+    def toggle_help(self, event):
+        self.show_help.set(not self.show_help.get())
+        self.update_help_visibility()
+        return 'break'
+
     def update_help_visibility(self):
         if self.show_help.get():
-            self.help_label.pack(fill='x')
+            self.help_label.pack(fill='x', before=self.panels)
         else:
             self.help_label.pack_forget()
 
@@ -245,11 +252,7 @@ class TextDetectorApp:
     def load_folder(self, folder):
         try:
             folder = Path(folder).expanduser().resolve()
-            files = sorted(
-                (p for p in folder.iterdir()
-                 if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS),
-                key=lambda p: (p.name.casefold(), p.name),
-            )
+            files = list_images(folder, include_categories=folder == SAMPLE_FOLDER.resolve())
         except (OSError, RuntimeError) as error:
             messagebox.showerror('Mappamegnyitási hiba', f'{folder}\n\n{error}', parent=self.root)
             return

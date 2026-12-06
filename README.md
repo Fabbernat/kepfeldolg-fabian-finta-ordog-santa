@@ -40,6 +40,8 @@ python algorithm.py
 
 Támogatott formátumok: PNG, JPG, JPEG, BMP, TIFF és WebP.
 
+A `sample_images` mappában a `no_text` betű nélküli képeket, az `easy` egyszínű hátterű szintetikus szövegmintákat, a `hard` pedig a többi, jellemzően nehezebb képet tartalmazza. A grafikus felületen a **Mappa megnyitása** gombbal külön is megnyithatók. A `config.py` fájlban a `SAMPLE_CATEGORY_ORDER` határozza meg a csoportok sorrendjét. A `SAMPLE_IMAGE_ORDER` felsorolásba írt fájlnevek a lista elejére kerülnek. A többi kép a saját csoportján belül fájlnév szerint következik.
+
 | Művelet | Grafikus felület | OpenCV-s nézegető |
 |---|---|---|
 | Előző / következő kép | Bal / jobb nyíl vagy gombok | Bal / jobb nyíl, P / N; szóköz: következő |

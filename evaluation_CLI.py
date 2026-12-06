@@ -3,6 +3,7 @@ import numpy as np
 from pathlib import Path
 
 from algorithm import find_text_lines
+from image_io import list_images
 
 IMAGE_DIR = Path("sample_images")
 GROUND_TRUTH_DIR = Path("ground_truth")
@@ -139,15 +140,15 @@ def main():
         print("Nem találhatók megjelölt képek a ground_truth mappában.")
         return
 
+    image_paths = list_images(IMAGE_DIR, include_categories=True) if IMAGE_DIR.is_dir() else []
+    originals = {path.name.casefold(): path for path in reversed(image_paths)}
     for gt_path in files:
 
         original_path = None
 
         for extension in [".png", ".jpg", ".jpeg", ".bmp"]:
-            candidate = IMAGE_DIR / (gt_path.stem + extension)
-
-            if candidate.exists():
-                original_path = candidate
+            original_path = originals.get((gt_path.stem + extension).casefold())
+            if original_path is not None:
                 break
 
         if original_path is None:

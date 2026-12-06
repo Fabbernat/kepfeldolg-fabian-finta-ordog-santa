@@ -4,8 +4,8 @@ meret = 1.2
 
 # 1. Kép beolvasása
 
-file_name = "0aa2df67-8ac8-4d2f-92b2-9736bed97168.jpg"
-kep = cv2.imread(fr"sample_images\{file_name}")
+file_name = "euro.jpg"
+kep = cv2.imread(fr"sample_images\hard\{file_name}")
 
 if kep is None:
     raise FileNotFoundError("Nem sikerült beolvasni a képet!")
