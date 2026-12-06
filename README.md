@@ -1,5 +1,18 @@
+
 [https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt](https://www.inf.u-szeged.hu/~pkardos/oktatas/kepfelhalado/projektek.txt)
 # Karakterek, szöveg detektálása képen
+## Gyorstalpaló
+A program a `gui_app.py` fájlban található.
+
+Futtatás: a `gui_app.py`-t kell elindítani
+```powershell
+.\.venv\Scripts\python.exe .\gui_app.py
+py .\gui_app.py
+python .\gui_app.py
+python3 .\gui_app.py
+stb...
+```
+A függőségeket nyilván telepíteni kell előtte. Az `algorithm.py` külön is futtatható. Ekkor csak képnézegetésre van lehetőség.
 
 ## Példák
 <img width="1152" height="795" alt="{45554CBF-3E27-4A70-AFE7-40C7A430DB2E}" src="https://github.com/user-attachments/assets/14eeee81-d277-43d8-8028-7761b359ceff" />
