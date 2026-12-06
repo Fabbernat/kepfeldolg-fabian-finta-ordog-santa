@@ -1,3 +1,12 @@
+from evaluation import show_evaluation_window
+
+evaluation_button = ttk.Button(
+    parent,
+    text="Kiértékelés",
+    command=lambda: show_evaluation_window(root)
+)
+evaluation_button.pack(pady=10)
+
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
