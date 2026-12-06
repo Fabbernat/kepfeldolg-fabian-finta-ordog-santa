@@ -16,7 +16,7 @@
 
 # Szövegdetektálás képeken
 
-A program nyomtatott szöveget tartalmazó képeken keres karakter- és sorjelölteket. A karaktereket zöld, a sorokat narancssárga kerettel jelöli. OpenCV-alapú képfeldolgozást használ, Tesseract nélkül. A szöveg tartalmát nem olvassa ki.
+A program nyomtatott szöveget tartalmazó képeken keres karakter- és sorjelölteket. A karaktereket zöld, a sorokat narancssárga kerettel jelöli. OpenCV-alapú képfeldolgozást használ. A szöveg tartalmát nem olvassa ki.
 
 ## Fájlok
 - **`algorithm.py`** – A detektálási algoritmust tartalmazza. Adaptív küszöböléssel és összefüggőkomponens-kereséssel karakterjelölteket képez, majd morfológiai tágítással sorjelöltekbe csoportosítja őket. Sikertelen első keresés esetén másik kontrasztirányt és 90°-os elforgatást is kipróbál. Önállóan indítva a `sample_images` mappából dolgozik, legfeljebb 20 kiválasztott eredményt automatikusan elment, majd OpenCV-ablakban megjeleníti a képeket.
@@ -27,7 +27,7 @@ A két Python-fájl legyen ugyanabban a mappában. A grafikus felülethez Tkinte
 
 ```bash
 python -m pip install opencv-python numpy pillow
-python text_det_gui.py
+python gui_app.py
 ```
 
 Az OpenCV-s nézegető külön is indítható:
