@@ -1,12 +1,3 @@
-from evaluation import show_evaluation_window
-
-evaluation_button = ttk.Button(
-    parent,
-    text="Kiértékelés",
-    command=lambda: show_evaluation_window(root)
-)
-evaluation_button.pack(pady=10)
-
 from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
@@ -14,6 +5,14 @@ from tkinter import filedialog, messagebox, ttk
 import cv2
 import numpy as np
 from PIL import Image, ImageOps
+
+from evaluation import show_evaluation_window
+
+evaluation_button = ttk.Button(
+    text="Kiértékelés",
+    command=lambda: show_evaluation_window(root)
+)
+evaluation_button.pack(pady=10)
 
 from algorithm import detect_text_debug
 from annotations import AnnotationSession, BOX_COLORS
