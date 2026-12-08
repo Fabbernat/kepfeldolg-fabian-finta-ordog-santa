@@ -71,7 +71,7 @@ class TextDetectorApp:
         self.preprocessing = tk.BooleanVar(value=True)
         ttk.Checkbutton(controls, text='Élesítés és bináris maszk', variable=self.preprocessing,
                         command=self.refresh_processing).pack(side='left', padx=3)
-        self.rejected = tk.BooleanVar(value=True)
+        self.rejected = tk.BooleanVar(master=root, value=False)
         ttk.Checkbutton(controls, text='Elutasított jelöltek', variable=self.rejected,
                         command=self.redraw).pack(side='left', padx=3)
         self.stage = tk.StringVar(value='Detektált')

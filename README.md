@@ -43,6 +43,12 @@ python -m pip install opencv-python numpy pillow
 python gui_app.py
 ```
 
+A grafikus kiértékelés külön indítható a projekt mappájából:
+
+```bash
+python evaluation.py
+```
+
 Az OpenCV-s nézegető külön is indítható:
 
 ```bash

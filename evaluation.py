@@ -319,13 +319,19 @@ def show_evaluation_window(parent):
 
     close_button = ttk.Button(main_frame, text="Bezárás", command=window.destroy)
     close_button.pack(pady=(15, 0))
+    return window
 
 
-# Önálló teszteléshez
-if __name__ == "__main__":
+def main():
     root = tk.Tk()
     root.withdraw()
+    try:
+        window = show_evaluation_window(root)
+        if window is not None:
+            root.wait_window(window)
+    finally:
+        root.destroy()
 
-    show_evaluation_window(root)
 
-    root.mainloop()
+if __name__ == "__main__":
+    main()
